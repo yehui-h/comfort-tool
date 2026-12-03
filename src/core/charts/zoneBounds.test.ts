@@ -49,6 +49,16 @@ const isoDrawnPastItsBound: ModelDeclaration = {
   axisRanges: pmvPpdIso.axisRanges.map((range) => (range.quantity === q.tdb ? { ...range, max: 35 } : range)),
 };
 
+/**
+ * PMV (ASHRAE 55) with its clothing axis drawn to 2.2 clo, past the 1.5 clo
+ * of its row, where its own axis ends (ADR-0002 decision 93, rule 2): so the
+ * chart has a clothing bound inside it to cut a zone at.
+ */
+const ashraeDrawnPastItsClothingBound: ModelDeclaration = {
+  ...pmvPpdAshrae,
+  axisRanges: pmvPpdAshrae.axisRanges.map((range) => (range.quantity === q.clo ? { ...range, max: 2.2 } : range)),
+};
+
 /** PMV (ASHRAE 55)'s default slot with `entered` over it, local control of the air speed as `control` says. */
 function ashraeSlot(control: boolean, entered: Parameters<typeof enteredSlotFor>[1] = {}): Slot {
   return withOption(enteredSlotFor(pmvPpdAshrae, entered), airSpeedControl, control);
@@ -217,7 +227,7 @@ describe("PMV (ASHRAE 55)'s air-speed chart", () => {
   });
 
   it("is painted over by a Band list on Explore where the zone leaves a grid point out", () => {
-    const bands = bandListOf(classifierOf(pmvPpdAshrae.info, pmvPpdAshrae.scan.bands));
+    const bands = bandListOf(classifierOf(pmvPpdAshrae.info, pmvPpdAshrae.scan.outputs[0].bands));
     const banded = dynamicSpec({ ...chartRequestFor(pmvPpdAshrae, inScope(false)), bands }, airSpeedAxes);
     const [without, within] = [regionOf(off, zoneOf(off)), regionOf(on, zoneOf(on))];
     const left = speeds.map((_, yIndex) => yIndex).filter((yIndex) => !without[yIndex][column] && within[yIndex][column]);
@@ -229,10 +239,10 @@ describe("PMV (ASHRAE 55)'s air-speed chart", () => {
   });
 });
 
-describe("PMV (ASHRAE 55)'s clothing axis", () => {
+describe("PMV (ASHRAE 55)'s clothing axis, drawn past its bound", () => {
   it("cuts the zone at the library's clothing bound", () => {
     const slot = ashraeSlot(false, { tdb: 20, tr: 20 });
-    const spec = dynamicSpec(chartRequestFor(pmvPpdAshrae, slot), { x: q.tdb, y: q.clo });
+    const spec = dynamicSpec(chartRequestFor(ashraeDrawnPastItsClothingBound, slot), { x: q.tdb, y: q.clo });
     const region = regionOf(spec, zoneOf(spec));
     const { x, y } = samplesOf(spec);
     const limit = limitOf(pmvPpdAshrae, 0);
@@ -360,7 +370,7 @@ describe("the note of a slot whose Comfort zones are all empty", () => {
   });
 
   it("does not stand on Explore, where a Band list paints the field", () => {
-    const bands = bandListOf(classifierOf(pmvPpdAshrae.info, pmvPpdAshrae.scan.bands));
+    const bands = bandListOf(classifierOf(pmvPpdAshrae.info, pmvPpdAshrae.scan.outputs[0].bands));
     expect(psychrometricSpec({ ...chartRequestFor(pmvPpdAshrae, ashraeSlot(false, { v: 0.9 })), bands }).notes).toEqual([]);
   });
 
@@ -407,7 +417,7 @@ describe("criterion 3c: a zone's boundary on a bound, against the library", () =
         name: "PMV (ASHRAE 55)'s air-speed chart without local control",
         model: pmvPpdAshrae,
         slot,
-        frame: dynamicScanFrameFor(pmvPpdAshrae, airSpeedAxes, request.entryModes, DEFAULT_ATMOSPHERIC_PRESSURE),
+        frame: dynamicScanFrameFor(pmvPpdAshrae, q.pmv, airSpeedAxes, request.entryModes, DEFAULT_ATMOSPHERIC_PRESSURE),
         spec: dynamicSpec(request, airSpeedAxes),
         limitTolerance: 0.01,
       };
@@ -419,20 +429,20 @@ describe("criterion 3c: a zone's boundary on a bound, against the library", () =
         name: "PMV (ISO 7730)'s psychrometric chart drawn past its 30 °C bound",
         model: isoDrawnPastItsBound,
         slot,
-        frame: psychrometricScanFrameFor(isoDrawnPastItsBound, request.entryModes, DEFAULT_ATMOSPHERIC_PRESSURE),
+        frame: psychrometricScanFrameFor(isoDrawnPastItsBound, q.pmv, request.entryModes, DEFAULT_ATMOSPHERIC_PRESSURE),
         spec: psychrometricSpec(request),
         limitTolerance: 0.005,
       };
     })(),
     (() => {
       const slot = ashraeSlot(false, { tdb: 20, tr: 20 });
-      const request = chartRequestFor(pmvPpdAshrae, slot);
+      const request = chartRequestFor(ashraeDrawnPastItsClothingBound, slot);
       const axes = { x: q.tdb, y: q.clo };
       return {
-        name: "PMV (ASHRAE 55)'s tdb × clo chart",
-        model: pmvPpdAshrae,
+        name: "PMV (ASHRAE 55)'s tdb × clo chart drawn past its 1.5 clo bound",
+        model: ashraeDrawnPastItsClothingBound,
         slot,
-        frame: dynamicScanFrameFor(pmvPpdAshrae, axes, request.entryModes, DEFAULT_ATMOSPHERIC_PRESSURE),
+        frame: dynamicScanFrameFor(ashraeDrawnPastItsClothingBound, q.pmv, axes, request.entryModes, DEFAULT_ATMOSPHERIC_PRESSURE),
         spec: dynamicSpec(request, axes),
         limitTolerance: 0.01,
       };

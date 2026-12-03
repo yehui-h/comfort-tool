@@ -558,6 +558,145 @@ Calculation logic moves out into the forked `jsthermalcomfort` (`typescript` bra
 > `jsthermalcomfort 2.0.0-next.1` (open point D20 closed). `AGENTS.md` names the new move command. `npm test` passes at
 > 1282 tests and `npm run test:browser` at 178. **Next: the 0.5.0 deploy, after which the library deletes
 > `v2-typescript`.**
+>
+> **2026-11-16 — position, 0.5.0 deployed and round 2 unblocked**: the fork's `main` is `f9e5f65` at version 0.5.0,
+> deployed by fork run 42746177974, and USYD-108 carries the comment "CBE Thermal Comfort Tool 0.5.0 is deployed."
+> (2026-11-10). The library's `v2-typescript` branch is deleted (`git ls-remote --heads origin` in
+> `../jsthermalcomfort`). On 2026-11-12 `rewrite/v1` became `dev` (`8846643`), a rename commit the fork's `main` does
+> not hold; besides docs it moves the Documentation link and its browser test to `blob/dev/`, and the deployed 0.5.0's
+> link to `blob/rewrite/v1/` still resolves, GitHub redirecting it to `dev`, so no deploy is owed for it. Round 2's
+> blocked items wait on nothing: the installed `jsthermalcomfort 2.0.0-next.1` holds the library's all-models work
+> (`feat/v2-all-models` fast-forwarded into `v2-typescript` at `f94a32f`, an ancestor of `88015e5`), with 39 `_INFO`
+> exports, `PHS_INFO`, `ADAPTIVE_EN_INFO` and `UTCI_INFO` among them. **Next: the grilling of round 2's remaining
+> items, USYD-141, 142, 148, 149, 151 to 153 and USYD-129 (`.scratch/frontend-review/README.md`, record 15).**
+>
+> **2026-11-23 — position, the app on the published jsthermalcomfort `2.0.0-next.2`**: built from the library
+> session's handoff (`.scratch/library-2.0.0-next.2-2026-11-22.md`) through `.scratch/library-2.0.0-next.2/`, tickets
+> 01 to 03: `package.json` names the exact version (`be09fdd`), whose lock adds 142 entries, 133 of them `@stdlib`;
+> `v_relative_inverse` returns NaN for a NaN in either argument by its own check, as the two clothing inverses do,
+> since the library's `v_relative` now returns the air speed for a NaN metabolic rate (`6bc236a`); the Temporary
+> library's two citations of library source name `a201151`, the commit of `v2.0.0-next.2` (`38c425c`). Nothing on
+> screen changes but the footers, which read `jsthermalcomfort 2.0.0-next.2`; no Slot holds a NaN. No deploy follows
+> and the version stays 0.5.0. `npm test` passes at 1282 tests and `npm run test:browser` at 178. The reply,
+> `../jsthermalcomfort/.scratch/comfort-tool-on-2.0.0-next.2-2026-11-23.md`, asks the library for a `sideEffects`
+> field, a ticket for the two-node loop cap and an order-sensitive comparison. **Next: the grilling of round 2's
+> remaining items, USYD-141, 142, 148, 149, 151 to 153 and USYD-129 (`.scratch/frontend-review/README.md`, record
+> 15).**
+>
+> **2026-11-23 — position, the app on the published jsthermalcomfort `2.0.0-next.3`**: built from the library
+> session's handoff (`.scratch/library-2.0.0-next.3-2026-11-23.md`): `package.json` names the exact version
+> (`a21579c`), and the lock changes the library's entry alone, 459 entries before and after. Between the two versions
+> the library's source differs in `package.json` (`"sideEffects": false`) and in `two_nodes_gagge.ts` (a cap of 1000
+> iterations on its SET and ET loops). Nothing on screen changes but the footers, which read
+> `jsthermalcomfort 2.0.0-next.3`; `dist/` is 20 files and 2,547,508 bytes where it was 21 and 2,577,278. Of 80,000
+> sampled calls of `pmv_ppd_ashrae` over the app's entry ranges, none reaches the cap. No deploy follows and the
+> version stays 0.5.0. On the move's tree `npm test` passes at 1282 tests and `npm run test:browser` at 178, and the
+> production build loads in a browser. Evidence: `.scratch/library-2.0.0-next.3/evidence/README.md`. The reply is
+> `../jsthermalcomfort/.scratch/comfort-tool-on-2.0.0-next.3-2026-11-23.md`.
+>
+> **2026-11-23 — position, round 2's remaining items grilled**: ADR-0002 decision 93, with decisions 5, 27, 34, 54,
+> 57, 61, 66, 84 and 89 revised and GLOSSARY's **Applicability**, **Out of range**, **Band**, **Band list** and
+> **Page**. An entered air speed or clothing insulation is held to the model's row unconverted (USYD-129, 141, 142;
+> open point B33 decided); a cell a Comfort zone leaves out says why on hover; the kink in Input 2's Comfort zone and
+> the two Dynamic charts of USYD-148 and 149 are the model's and change nothing in the app; slot 1 is drawn in ink and
+> the legend separates its groups; a model the library does not classify scans with an empty Band list, and its
+> Standard page has no chart where it has no Comfort zone; five models join, `heat_index_schoen`, `utci`,
+> `discomfort_index`, `adaptive_en` (USYD-151, under EN 16798-1:2019) and `phs` (USYD-152, under ISO 7933:2023),
+> which revises Phase 5d and the "After v1" line below. Five research notes are in `.scratch/frontend-review/`. One
+> spec, built without waiting; the decisions that touch upstream are put to the project lead on Linear at the same
+> time. **Next: the user's `/to-spec` and `/to-tickets` for decision 93.**
+>
+> **2026-11-24 — position, round 2's remaining items done**: `.scratch/frontend-review-round-2-remaining/` tickets 01
+> to 11 landed on the integration branch `round-2-remaining`, ADR-0002 decision 93: an entered air speed and clothing
+> insulation held to the model's row in both entry modes, the clothing axes 0–1.5 and 0–2 clo, no `wme` passed
+> (`5bc98f8`, `31949dd`, `a727a36`); a cell a Comfort zone leaves out for a broken bound reads its Violation on hover
+> (`a496332`); slot 1 in ink, a white edge on the slot button's swatch (`421b1de`, `cadbd62`); a rule between the
+> legend's groups, on the page and in the Image (`2aa2eda`); a Violation's sentence in the library row's unit
+> (`21b5d5a`); a scan without a Classifier, starting on one uncoloured band (`e210659`, `3c67f4c`); a Standard page
+> without a Chart card where nothing is painted (`8f2c0c8`); an Option that is a choice (`a749273`); and five models,
+> Heat Index (Schoen), UTCI and the Discomfort Index on Explore (`933987b`, `3858914`, `aec92e1`), Adaptive (EN
+> 16798-1) under EN 16798-1:2019 (`27ad6bf`) and PHS under ISO 7933:2023 with its posture (`0dc423e`, `a749273`). The
+> code review's fixes are `b5ab8e9` to `6525fdf`. Decision 93 carries a close-out note; GLOSSARY's **Band** and **Band
+> list** are corrected. On `6525fdf` `npm test` passes at 1514 tests in 66 files, `npm run check` with 0 errors and 0
+> warnings, `npm run lint` and `npm run build` clean, and `npm run test:browser` at 205. Walked at 1440 × 900
+> (`.scratch/frontend-review-round-2-remaining/12-walk/`). Open for the user (`.scratch/open-points.md` D26–D32): PHS
+> throws for a far-off mean radiant temperature or metabolic rate, entries with no bound; PHS's Explore scan at 295–304
+> ms, decision 29's question; the one rule's hand-listed test tables and prerequisites outside `core/quantities.ts`; a
+> link without PHS's posture refused, where the spec said it opens at standing; the EN page's words; the Image's legend
+> rules taking a legend cell each. The three questions to the project lead (USYD-148, 151, 153) were unanswered on
+> 2026-11-24. **Next: merge `round-2-remaining` into `dev`, the version bump and the deploy, then the replies on
+> Linear (`.scratch/frontend-review/README.md`, steps 21 and 22).**
+>
+> **2026-11-27 — position, Explore's outputs and the default band done**: `.scratch/explore-outputs-and-default-band/`
+> tickets 01 to 07 landed on the integration branch `explore-outputs-and-default-band` from `64c931a4`, ADR-0002
+> decision 94: a scan declares a list of outputs (`9fd930bd`); the PMV models list PPD at 10 % and PHS its core and
+> skin temperatures (`0d860f98`, `175faf82`); an output without a Classifier starts on one coloured band up to its
+> declared Edge, and the band open above is gone (`381157b3`, `8ec1e8b8`); the Bands dialog's Output select picks the
+> output Explore paints, each output keeping its own applied Band list, and a link from Explore carries them
+> (`81fa1733`); the Bands dialog opens by itself where the painted output is unset (`117e913f`, `1cf1b25d`); the Bands
+> table's row controls stand clear of its top edge (`3d178808`, `fe12b3f1`); Humidex joins Explore (`0a179049` and
+> its prerequisites) and Sports heat stress risk joins under ISO 7933:2023 (`ce6d7de7` and its prerequisites).
+> Decision 94 carries a close-out note; GLOSSARY's **Option** is corrected. On `1cf1b25d` `npm test` passes at 1616
+> tests in 69 files, `npm run check` with 0 errors and 0 warnings, `npm run lint` and `npm run build` clean, and
+> `npm run test:browser` at 226. Walked at 1440 × 900 (`.scratch/explore-outputs-and-default-band/08-walk/`). Open
+> for the user (`.scratch/open-points.md` D33–D42): the sports scan at 576–603 ms; Humidex's "Heat stroke probable"
+> for a `null` humidex; the sports model's throw at far-off inputs; the hand-listed ISO 7933 group in two tests; the
+> air-speed group of a model that takes `vr` and no `met`; the Bands dialog opening over the Image dialog on back or
+> forward; the choice labels "Mtb", "Oztag", "rana" and the label "Formula"; the 38 °C rectal Edge, which is the
+> library's own limit; the Bands table's sideways scroll at 390 px; the names and the precision the code-quality
+> checklist's human pass found. **Next: the code review of the integration
+> branch and its fixes, the Image-dialog case among them, then the merge into `dev`; the version bump and the deploy
+> are the user's call.**
+>
+> **2026-11-28 — position, the follow-up to Explore's outputs done**: `.scratch/explore-outputs-follow-up/` tickets
+> 01 to 07 landed on the same integration branch from `7c997b47`, with the user's rulings of 2026-11-27 and 28: an
+> output without a Classifier starts on one neutral grey band, the palette's `border` (`f94217a3`); the Bands table's
+> Label column takes the rest and the Edge box is `6.5rem` (`32ba4124`), and UTCI's label is "UTCI" so its Edge
+> heading fits one line (`69805391`); a select's list is held to the window's height (`998d3eb5`); a value list
+> without a search box takes the arrow keys and Enter (`9e71117c`); the Sport, PHS's Posture and Humidex's Formula
+> open the value list, searchable past 8 values, the chosen value checked, highlighted and scrolled to in the list
+> (`0f0b5bca`, `38868989`, `da26917a`); the rulings recorded in ADR-0002 decisions 48 and 94 and three model
+> files' comments (`f83de41b`, `b8ae9fe5`), and on decision 76 (`ca1e6060`, `66b0c20c`, `d94b5e5d`). The code
+> review's three fix passes are `da26917a` to `02511b8e`. One draft issue text asking pythermalcomfort for input
+> ranges for `sports_heat_stress_risk` and `phs` is in
+> `.scratch/explore-outputs-follow-up/upstream-input-ranges-draft.md`, posted nowhere. Decision 94 carries a
+> close-out note; GLOSSARY.md is unchanged. On the close-out's last commit `npm test` passes at 1619 tests in 69
+> files, `npm run check` with 0 errors and 0 warnings, `npm run lint` and `npm run build` clean, and
+> `npm run test:browser` at 243. Walked at 1440 × 900 (`.scratch/explore-outputs-follow-up/08-walk/`). Recorded
+> (`.scratch/open-points.md` D43, ruled 2026-11-28): the rectal default Edge's `38`, a literal the library does not
+> export, noted with no handoff yet. Open for the user (D44–D46): `phs` at `met` −500 returning numbers in
+> pythermalcomfort 4.8.1 where the library throws; whether the draft goes up as a new issue or on #524; `phs`'s
+> docstring naming the air-speed limit `vr` where its code checks `v`. **Next: the user's review of the draft with
+> Federico, then the merge of
+> `explore-outputs-and-default-band` into `dev`; the version bump and the deploy are the user's call.**
+>
+> **2026-11-30 — position, reviewed before the merge**: the net diff of `explore-outputs-and-default-band` against `dev`
+> was checked against `.scratch/explore-outputs-and-default-band/spec.md` and
+> `.scratch/explore-outputs-follow-up/spec.md`, and no requirement was found unmet. The fixes are the commits after
+> `7e990d6a`: tests for the sports heat stress risk's recommendation as a Band badge, the Image after Apply on PPD, the
+> default band's grey colour box, a choice opened by Enter with focus given back, and no page error on the Model select
+> or a garment list; the select's unused `aria-label`, the one-caller `sequentialColors` and the chart builders'
+> discarded `scanOutputOf` checks removed; an operative temperature for a model that takes no air speed throws; stale
+> comments corrected, and the choices' lists read off the library in the unit tests. ADR-0002 decision 94 notes UTCI's
+> label heading its Result table column, accepted by the user. D44 to D46 were ruled 2026-11-30
+> (`.scratch/open-points.md`): the input-ranges draft was split and posted as pythermalcomfort issue #558 for
+> `sports_heat_stress_risk` and a comment on pull request #549 for `phs`; `phs` at `met` −500 is not raised; the
+> docstring's `vr` stays with the user's #529. `npm test` passes at 1621 tests in 69 files, `npm run check` with 0
+> errors and 0 warnings, `npm run lint` and `npm run build` clean, and `npm run test:browser` at 244. **Next: the merge
+> of `explore-outputs-and-default-band` into `dev`; the version bump and the deploy are the user's call.**
+>
+> **2026-12-02 — position, the temporary library retired**: the app is on jsthermalcomfort `2.0.0-next.5` on `dev`
+> (`2c9a5df1`), and `.scratch/temporary-library-retirement/` tickets 01 to 05 landed on the integration branch
+> `temporary-library-retirement` from it: ADR-0002 decision 95 revised in place to what the library shipped
+> (`0740a503`); the three inverse functions imported from `jsthermalcomfort` (`2561c9ef`); the adaptive chart painting
+> its Comfort zones with the scanned charts' painter (`b8c2494f`); Adaptive's Comfort zones declared as data,
+> `comfortZones`, and traced by `core/charts/adaptiveZones.ts`, with the onset read off
+> `ADAPTIVE_COOLING_EFFECT_ONSET` (`dbf0b1e0`); and `src/temporary-library/`'s lint boundary, GLOSSARY.md's
+> **Temporary library** and AGENTS.md's clause removed (ticket 05). Nothing changes on screen. Decision 95 carries a
+> close-out note. `npm test` passes at 1530 tests in 68 files, `npm run check` with 0 errors and 0 warnings,
+> `npm run lint` and `npm run build` clean, and `npm run test:browser` at 244. The library session has a handoff
+> (`../jsthermalcomfort/.scratch/comfort-tool-uses-2.0.0-next.5-exports-2026-12-02.md`). **Next: the user's review of
+> the integration branch, then its merge into `dev`.**
 
 and the one rule is "**adding a model = one declaration file + one registry line, zero other files change**".
 
@@ -1829,6 +1968,13 @@ behind it, so the page is built on the design system.
 link's text carries for it, and whether `v1z.` deflate is needed, measured first on a link that holds a time series);
 then the library; then spec and tickets. **Revised 2026-10-29** (ADR-0002 decision 88): every text is deflated
 already and `v1z.` is withdrawn, so the grilling decides only what the text carries for the page.
+**Revised 2026-11-23** (ADR-0002 decision 93, rules 12 and 13): `phs` is registered in the frontend review's round 2,
+with a Standard page and an Explore page, and the library already ships `PHS_INFO`, so item 1's port and the "one
+declaration file + one registry line" criterion leave this phase. It keeps the Time-series page, its session, what a
+share link carries for it, and PHS's chart over time. The library's `phs` returns no series, but one can be had
+today by calling it at each `duration` from 1 to 480 minutes (27 ms for the 480 calls in node, measured 2026-11-23);
+whether the page does that or the library gains a series output is the grilling's first question. The user's preference for the sidebar: Time-series stands under Explore, apart
+from Standard and Explore.
 
 1. Library side, first (decision 22): `phs` is 719 lines of JavaScript in the main repository (`src/models/phs.js`)
    with no `_INFO`; it is ported to TypeScript with `PHS_INFO` and what the grilling finds the page needs of it. With
@@ -1881,7 +2027,7 @@ already and `v1z.` is withdrawn, so the grilling decides only what the text carr
    expected text is written as a literal.
    **Order (2026-10-07)**: the fixture needs a deployed build's text and the merge is item 6, so a preview is deployed
    before the freeze; the exact order is this phase's to settle.
-6. Merge back into `main`, remove the `git worktree`, and move the version check to `main` (Version bump and deploy,
+6. Merge `dev` back into `main` and move the version check to `main` (Version bump and deploy,
    "At the formal release"). Point the Documentation link back at `blob/main/docs/user-guide.md` (`text/copy.ts`;
    added 2026-11-02, ADR-0002 decision 89 rule 1).
 7. Visual close-out (added 2026-10-07), before item 6: every page and dialog built after Phase 5c (the calculators,
@@ -1903,6 +2049,10 @@ all — Export Link covers them.
 > Phase 5d's grilling (it read "the remaining 5 models (heat_index / humidex / wind_chill / PHS / adaptive_en, …) →
 > Time-series + PHS + `v1z.` compression → ES5 summary page …").
 > **Noted 2026-10-29** (ADR-0002 decision 88): `v1z.` is withdrawn; every text is deflated.
+> **Noted 2026-11-23** (ADR-0002 decision 93, rule 12): `adaptive_en` joins in the frontend review's round 2, with
+> `heat_index_schoen`, `utci`, `discomfort_index` and `phs`. Humidex waits for a Classifier from the library, wind
+> chill and the other models without a classified output for the round after; the library ships an `_INFO` for each,
+> so none needs a port.
 
 **After v1**: local discomfort (ankle draft, vertical air temperature difference) as standalone models under the ASHRAE tab; the remaining models (heat_index / humidex / wind_chill / adaptive_en,
 each = library port + one declaration file + one registry line)
@@ -1973,16 +2123,16 @@ If either fails, stop and fix the architecture; do not work around it.
 
 ## Version bump and deploy (added 2026-10-27)
 
-Pushes to `rewrite/v1` are not checked; the version is raised for a deploy only. The development deploy runs from the
+Pushes to `dev` (named `rewrite/v1` until 2026-11-12) are not checked; the version is raised for a deploy only. The development deploy runs from the
 fork `yehui-h/comfort-tool`, whose `main` is this branch plus `firebase.json`, `.firebaserc` and
 `.github/workflows/firebase-hosting-merge.yml`: every push to the fork's `main` builds and deploys to
 https://comfort-tool-demo.web.app/ (Firebase project `yehui-comfort-tool`, site `comfort-tool-demo`). To deploy:
 
 1. Run `npm version patch|minor|major`, the author choosing the level, commit `package.json` and `package-lock.json`
-   as a Conventional Commit, and push to `rewrite/v1`. `.npmrc` sets `git-tag-version=false`, so `npm version` neither
+   as a Conventional Commit, and push to `dev`. `.npmrc` sets `git-tag-version=false`, so `npm version` neither
    commits nor tags.
-2. On GitHub, sync the fork's `rewrite/v1` with this repository's.
-3. Merge the fork's `rewrite/v1` into the fork's `main`.
+2. On GitHub, sync the fork's `dev` with this repository's.
+3. Merge the fork's `dev` into the fork's `main`.
 
 The footer shows `package.json`'s version (ADR-0002 decision 64, rule 4), so a deploy without a bump would show an
 old version. Before the build, the fork's workflow runs `node scripts/versionBump.ts "$BEFORE"`, `$BEFORE` being the

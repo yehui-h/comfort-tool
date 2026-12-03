@@ -37,12 +37,12 @@ import {
 } from "./chartTestPaths";
 import { chartRequestFor, chartRequestForSlots } from "./chartTestRequests";
 import { psychrometricScanFrameFor, psychrometricSpec } from "./psychrometricChart";
-import { scannedField } from "./scan";
+import { requireScannedOutput, scannedField } from "./scan";
 
 const q = quantities;
 const humidityRatioUnit = displayUnitFor(q.hr, unitSystem.si);
 
-const isoBands = bandListOf(classifierOf(pmvPpdIso.info, pmvPpdIso.scan.bands));
+const isoBands = bandListOf(classifierOf(pmvPpdIso.info, pmvPpdIso.scan.outputs[0].bands));
 
 /** `model`'s psychrometric chart of `slot` as slot 1, painting `bands`, with `changes` to the request. */
 function bandedSpec(
@@ -64,7 +64,7 @@ interface Scanned {
 /** Slot 1's scan of `model`'s psychrometric chart of `slot`, painting `bands`, with `changes` to the request. */
 function scannedOf(bands: BandList, slot: Slot = defaultSlot(pmvPpdIso), changes: Partial<ChartRequest> = {}, model: ModelDeclaration = pmvPpdIso): Scanned {
   const drawn = { ...chartRequestFor(model, slot), bands, ...changes };
-  const frame = psychrometricScanFrameFor(drawn.model, drawn.entryModes, drawn.atmosphericPressure);
+  const frame = psychrometricScanFrameFor(drawn.model, requireScannedOutput(drawn), drawn.entryModes, drawn.atmosphericPressure);
   const { x, y } = hoverGridOf(psychrometricSpec(drawn));
   return { x, y, values: scannedField(frame, slot).values };
 }
@@ -191,7 +191,7 @@ describe("the psychrometric chart given a Band list", () => {
     const top = spec.layout.y.range[1];
     expect(trace).toMatchObject({ fill: chartColors.plotBackground, color: chartColors.plotBackground, hover: "off" });
     expect(trace.label).toBeUndefined();
-    expect(spec.legend.map((item) => item.color)).not.toContain(chartColors.plotBackground);
+    expect(spec.legend.flat().map((item) => item.color)).not.toContain(chartColors.plotBackground);
     // Along the saturation line from the lowest temperature to the right edge,
     // every point on it: at 30 °C saturated air holds less than the top's 30 g/kg.
     const along = cover.x.length - 2;
@@ -207,7 +207,7 @@ describe("the psychrometric chart given a Band list", () => {
   });
 
   it("stops the cover's saturation line where it leaves the top of the drawn range, as on PMV (ASHRAE 55)'s 10 to 40 °C", () => {
-    const ashrae = bandedSpec(bandListOf(classifierOf(pmvPpdAshrae.info, pmvPpdAshrae.scan.bands)), defaultSlot(pmvPpdAshrae), {}, pmvPpdAshrae);
+    const ashrae = bandedSpec(bandListOf(classifierOf(pmvPpdAshrae.info, pmvPpdAshrae.scan.outputs[0].bands)), defaultSlot(pmvPpdAshrae), {}, pmvPpdAshrae);
     const cover = onlyPieceOf(coverOf(ashrae));
     const [xMin, xMax] = ashrae.layout.x.range;
     const top = ashrae.layout.y.range[1];
@@ -235,11 +235,24 @@ describe("the psychrometric chart given a Band list", () => {
     expect([cover.x[cover.x.length - 1], cover.y[cover.y.length - 1]]).toEqual([thin.layout.x.range[0], top]);
   });
 
-  it("carries one legend: humidity, every band, then the slot", () => {
+  it("carries one legend in groups: humidity with every band, then the slot", () => {
     expect(spec.legend).toEqual([
-      { label: q.rh.label, swatch: "line", color: chartColors.isoline },
-      ...isoBands.labels.map((label, index) => ({ label, swatch: "fill", color: isoBands.colors[index] })),
-      { label: "Input", swatch: "marker", color: chartColors.marker(palette.slots[0]) },
+      [
+        { label: q.rh.label, swatch: "line", color: chartColors.isoline },
+        ...isoBands.labels.map((label, index) => ({ label, swatch: "fill", color: isoBands.colors[index] })),
+      ],
+      [{ label: "Input", swatch: "marker", color: chartColors.marker(palette.slots[0]) }],
+    ]);
+  });
+
+  it("carries a group per slot after humidity and the bands, of three slots", () => {
+    const slots = [defaultSlot(pmvPpdIso), defaultSlot(pmvPpdIso), defaultSlot(pmvPpdIso)];
+    const drawn = psychrometricSpec({ ...chartRequestForSlots(pmvPpdIso, slots), bands: isoBands });
+    expect(drawn.legend.map((group) => group.map((item) => item.label))).toEqual([
+      [q.rh.label, ...isoBands.labels],
+      ["Input 1"],
+      ["Input 2"],
+      ["Input 3"],
     ]);
   });
 
@@ -322,7 +335,7 @@ describe("the psychrometric chart given a Band list", () => {
   });
 
   it("paints PMV (ASHRAE 55)'s list over its own scan", () => {
-    const ashraeBands = bandListOf(classifierOf(pmvPpdAshrae.info, pmvPpdAshrae.scan.bands));
+    const ashraeBands = bandListOf(classifierOf(pmvPpdAshrae.info, pmvPpdAshrae.scan.outputs[0].bands));
     const drawn = bandedSpec(ashraeBands, defaultSlot(pmvPpdAshrae), {}, pmvPpdAshrae);
     const own = scannedOf(ashraeBands, defaultSlot(pmvPpdAshrae), {}, pmvPpdAshrae);
     expectFills(drawn, ashraeBands, ashraeBands.labels.map((_, index) => ({ index, top: ashraeBands.edges.length - 1 })), own.values);
@@ -336,7 +349,7 @@ describe("the psychrometric chart given a Band list", () => {
     const whole = { x: xSi, y: ySi, inside: everywhere(true), across: everywhere(undefined), up: everywhere(undefined), centre: everywhere(undefined) };
     const drawn = psychrometricSpec(
       { ...chartRequestFor(pmvPpdIso, defaultSlot(pmvPpdIso)), bands: isoBands },
-      [{ values: everywhere(0.1), zones: [], regionWithin: () => whole }],
+      [{ values: everywhere(0.1), violations: everywhere([]), zones: [], regionWithin: () => whole }],
     );
     const last = trace.x.length - 1;
     const frameRing = { x: [trace.x[0], trace.x[last], trace.x[last], trace.x[0]], y: [trace.y[0], trace.y[0], trace.y[last], trace.y[last]] };

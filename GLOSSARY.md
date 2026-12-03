@@ -4,7 +4,7 @@ A front-end that declares thermal-comfort models, takes their inputs, and render
 
 ## Language
 
-_Avoid_ lists bind prose, copy and the app's own names, persisted strings included. An avoided word marked "(in prose)" binds prose alone, comments and test titles being prose. A name another package owns (jsthermalcomfort, Plotly, the UI primitives), used as it is, is that package's, and the temporary library's names are the library's. Screen text may differ where an entry says so.
+_Avoid_ lists bind prose, copy and the app's own names, persisted strings included. An avoided word marked "(in prose)" binds prose alone, comments and test titles being prose. A name another package owns (jsthermalcomfort, Plotly, the UI primitives), used as it is, is that package's. Screen text may differ where an entry says so.
 
 **Quantity**:
 A physical quantity a model or an input calculator takes or returns, defined once in the app's table with the library's key, a kind and a label. Referenced by object identity, never by its key string outside the library boundary.
@@ -19,11 +19,11 @@ The library's function name for a model (`pmv_ppd_iso`). Everything the app call
 _Avoid_: id, slug, path segment
 
 **Model info**:
-The library's published metadata for one model (`<MODEL>_INFO`): the model's name, label, description, and per-quantity unit, applicability and classifier.
+The library's published metadata for one model (`<MODEL>_INFO`): the model's name, label, standards, and per-quantity unit, default, applicability and classifier.
 _Avoid_: schema, metadata object, model docs
 
 **Applicability**:
-The bounds within which a model's answer holds, published by the library per quantity. Every value a slot holds is within them: a draft past its bound is cut to the bound's end when it is committed, and a draft that would put a held humidity entry outside its bound, or whose cut would, is refused. An air speed or a clothing insulation is held to its kind's bound alone, a run whose relative air speed or dynamic clothing insulation breaks the model's applicability being a violation. Where many values change at once, the values are cut to their bounds: a model switch lists the cut and asks first; an arrival by address cuts and says so in one toast, but a share link it would cut is refused; an entry-mode switch cuts what its conversion puts past a bound. A value a run derives or returns outside a bound is a violation, calculated and marked on its result row.
+The bounds within which a model's answer holds, published by the library per quantity. Every value a slot holds is within them: a draft past its bound is cut to the bound's end when it is committed, and a draft that would put a held humidity entry outside its bound, or whose cut would, is refused. An air speed or a clothing insulation is held to the model's bound for the relative air speed or the dynamic clothing insulation as it is, not converted; a run whose relative air speed or dynamic clothing insulation still breaks it is a violation. Where many values change at once, the values are cut to their bounds: a model switch lists the cut and asks first; an arrival by address cuts and says so in one toast, but a share link it would cut is refused; an entry-mode switch cuts what its conversion puts past a bound. A value a run derives or returns outside a bound is a violation, calculated and marked on its result row.
 _Avoid_: limit, range check, validation, clamp (for the cut, say what it does: cut to the bound)
 
 **Bound**:
@@ -31,7 +31,7 @@ The minimum and maximum a value is tested against; either may be absent. The lib
 _Avoid_: limit, range (that is an axis range)
 
 **Out of range**:
-Said of a value that breaks its bound: the model's applicability, narrowed by the bound the quantity's kind has by definition (a percentage is 0 to 100), in the entry mode the value is entered in; an entered air speed or clothing insulation by its kind's bound alone. A draft out of range turns its box red once the typing pauses and is never committed as it is. A value a slot holds is out of range only against bounds it is not yet held to, such as another model's at a model switch or another atmospheric pressure's, and is cut or refused before it is held so. Never said of an output.
+Said of a value that breaks its bound: the model's applicability, narrowed by the bound the quantity's kind has by definition (a percentage is 0 to 100), in the entry mode the value is entered in; an entered air speed or clothing insulation by the model's bound for the relative air speed or the dynamic clothing insulation, not converted. A draft out of range turns its box red once the typing pauses and is never committed as it is. A value a slot holds is out of range only against bounds it is not yet held to, such as another model's at a model switch or another atmospheric pressure's, and is cut or refused before it is held so. Never said of an output.
 _Avoid_: invalid (HTML's word, which the number box's own prop keeps), violation
 
 **Violation**:
@@ -79,11 +79,11 @@ A one-shot helper on one input row: from inputs of its own it computes a value f
 _Avoid_: modifier, tool, wizard, helper
 
 **Option**:
-An input a model takes beside its quantities that is not a number: a switch, yes or no, or a choice among named values; the library calls the one a Switch and the other a choice field. It carries no unit and is never on a chart. Declared by the model, entered in the slot.
+An input a model takes beside its quantities that is not a number: a switch, yes or no, or a choice among named values; the library calls the one a Switch and the other a choice field. A choice's values are the choice field's allowed values, or, where the library takes an instance of an object it exports (the sport, from `Sports`), that object's keys, each shown by a label made from its key. It carries no unit and is never on a chart. Declared by the model, entered in the slot.
 _Avoid_: setting, flag (the library's yes-or-no output kind), parameter
 
 **Draft**:
-A change the person has made that has not yet taken effect, from which nothing is calculated or painted. Two exist. The text in a number box, from the first keystroke until it is committed: after a pause in typing when it is within its bounds, and on Enter or on leaving the box whatever it is, when it is written, cut or refused; until then the Inputs, the Results and the Chart agree on what was last committed. And the Band list in the Bands dialog, from its opening until Apply. A draft is not an input.
+A change the person has made that has not yet taken effect, from which nothing is calculated or painted. Two exist. The text in a number box, from the first keystroke until it is committed: after a pause in typing when it is within its bounds, and on Enter or on leaving the box whatever it is, when it is written, cut or refused; until then the Inputs, the Results and the Chart agree on what was last committed. And the Bands dialog's choice of output and that output's Band list, from its opening until Apply. A draft is not an input.
 _Avoid_: pending value, uncommitted input
 
 **Slot**:
@@ -99,7 +99,7 @@ How far slot 2 or slot 3 starts from slot 1's values when it is first enabled: e
 _Avoid_: delta, variation, default (that is the model's own value)
 
 **Session**:
-What makes three slots one table, shared by the Standard and Explore pages: the model they run; the conventions they are read under (the unit system, one entry mode per entry group); the air they share (the atmospheric pressure); which of them are shown (whether Compare is on, and whether slots 2 and 3 are each enabled); and the chart settings and the Band list, remembered per model. A quantity a model names that the session holds is filled from the session, not entered in the slot. A session lasts as long as its tab, where the browser allows storage: it survives a reload and an address typed into the tab, and is replaced only on the person's yes, by a share link opened in the tab or by Reset, which returns it to what a new tab at the same address would show.
+What makes three slots one table, shared by the Standard and Explore pages: the model they run; the conventions they are read under (the unit system, one entry mode per entry group); the air they share (the atmospheric pressure); which of them are shown (whether Compare is on, and whether slots 2 and 3 are each enabled); and the chart settings, remembered per model: the chart, its axes, the output Explore paints and each output's Band list. A quantity a model names that the session holds is filled from the session, not entered in the slot. A session lasts as long as its tab, where the browser allows storage: it survives a reload and an address typed into the tab, and is replaced only on the person's yes, by a share link opened in the tab or by Reset, which returns it to what a new tab at the same address would show.
 _Avoid_: store, app state
 
 **Share link**:
@@ -115,16 +115,16 @@ A region of a chart where a standard accepts the conditions: inside one limit it
 _Avoid_: compliance zone, comfort region, neutral band, polygon (that is its rendering); edge for its boundary (an Edge is a band's)
 
 **Band**:
-One labelled, coloured interval of an output's scale (for example "Slightly Cool"). The bands start as the library Classifier's; on the Explore page the user may edit them. A band may have no colour, and is then filled nowhere but still names what falls in it; its upper Edge is drawn either way.
+One labelled, coloured interval of an output's scale (for example "Slightly Cool"). The bands start as the library Classifier's, and an output without a Classifier starts as one coloured band with no label, up to an Edge the model declares; on the Explore page the user may edit them. A band may have no colour, and is then filled nowhere but still names what falls in it, by its label or, with none, as an unlabelled band; its upper Edge is drawn either way.
 _Avoid_: category (ISO 7730's Category is an output of its own; the library calls what a value falls in its label), class, level, threshold, unclassified (a band without a colour is uncoloured)
 
 **Band list**:
-The Bands of one model as the Explore page paints them: a copy of the model's Classifier with a colour per band, contiguous Edges, the Classifier's own inclusivity, no gaps. One per model, for both of its charts; it starts as the Classifier's and may be edited, moved, added to and reset, each change taking effect when it is applied. The result table never reads it.
+The Bands of one output of a model as the Explore page paints them: a copy of the output's Classifier with a colour per band, contiguous Edges, the Classifier's own inclusivity, no gaps. One per output the model offers Explore to paint, for both of its charts; it starts as the Classifier's and may be edited, moved, added to and reset, each change taking effect when it is applied. It never holds fewer than one band. For an output without a Classifier it starts as one coloured band up to an Edge the model declares, and is unset until the person applies one: while it is unset, the Bands dialog opens by itself whenever Explore shows that output. Such a list has no Classifier's inclusivity to copy, so a value on an Edge belongs to the band above. The result table never reads it.
 _Avoid_: thresholds, ranges, custom bands, scale
 
 **Classifier**:
-The library's bins that cut one output into categories: its Edges, its labels and which end of each interval is included. A model's default Band list is a copy of one, and a Band badge is read against one.
-_Avoid_: scale, interval scale, bins (in prose)
+The library's bins that cut one output into categories: its Edges, its labels and which end of each interval is included. An output's default Band list is a copy of one, and a Band badge is read against one. An output is with a Classifier or without one; a yes-or-no output and ISO 7730's Category are outputs, not Classifiers.
+_Avoid_: scale, interval scale, bins (in prose), model with categories, category model (say a model whose output has a Classifier)
 
 **Band badge**:
 How the result table shows a classified output: the label of the Classifier's band the value falls in (for example "Neutral"), on a pill filled with that band's colour from its Palette, in that output's own column. A band without a colour gives an outlined pill. It reads the Classifier, never the Explore page's Band list.
@@ -139,7 +139,7 @@ The boundary between two bands, the library's word. Bands are contiguous, so edi
 _Avoid_: threshold, limit, cut-off
 
 **Page**:
-One of the app's screens, each with its own address: Standard (a model under its standard, with Compare), Explore (any model, with the Band list editable) and Time-series. The page decides what the charts paint: Standard paints Comfort zones, Explore paints Bands.
+One of the app's screens, each with its own address: Standard (a model under its standard, with Compare), Explore (any model, with the Band list editable) and Time-series. The page decides what the charts paint: Standard paints Comfort zones, Explore paints Bands. The Standard page of a model with no Comfort zone has no chart.
 _Avoid_: workspace, surface, view, tab, mode
 
 **Scan**:
@@ -161,7 +161,3 @@ _Avoid_: dot, chip, colour key (a key is a quantity's library name), marker (tha
 **Session controls**:
 The settings that apply to every slot and every page: the unit system, the atmospheric pressure, Share (the button that copies the share link) and Reset. They stand together under the navigation in the left column, or beside it in the row a narrower page puts under the header. On screen: Settings, and the unit system Units.
 _Avoid_: global settings, toolbar, header controls
-
-**Temporary library**:
-A library-shaped calculation the app carries because jsthermalcomfort does not have it: pure SI in, SI or geometry out, written to the library's conventions for a helper, depending on the library alone. Adaptive's zone geometry and the inverses of the two activity corrections live there. pythermalcomfort has neither inverse; it draws Adaptive's bands only in a matplotlib plot, which leaves out points its own model accepts and which the library does not port.
-_Avoid_: stand-in, shim, polyfill, helper

@@ -224,17 +224,17 @@ describe("the first address's load with a link", () => {
     expect(waitingLink).toBeNull();
   });
 
-  it("copied on the Standard page and nothing kept is the link's session, the model on its classifier's Band list", () => {
+  it("copied on the Standard page and nothing kept is the link's session, the model on its first output, every Band list unset", () => {
     const sender = editedSession();
     const link = linkSessionOf(sender);
-    expect(link.charts.get(pmvPpdAshrae)?.bands).toBeNull();
+    expect(link.charts.get(pmvPpdAshrae)?.output).toBeNull();
+    expect(link.charts.get(pmvPpdAshrae)?.bandLists).toEqual(new Map());
 
     const { session, toasts } = firstLoadAt(addressOf(sender), { link: linkTextOf(sender), kept: undefined }, registeredModels);
 
     const chart = link.charts.get(pmvPpdAshrae);
-    const bands = defaultChartSettings(pmvPpdAshrae).bands;
     expect(openedOn(session)).toEqual({
-      written: { ...link, charts: new Map([[pmvPpdAshrae, { ...chart, bands }]]) },
+      written: { ...link, charts: new Map([[pmvPpdAshrae, { ...chart, output: q.pmv }]]) },
       page: page.standard,
       pendingSwitch: null,
     });
@@ -339,8 +339,9 @@ describe("the first address's load with a link", () => {
 
     const { session, toasts } = firstLoadAt(standardAddress(pmvPpdIso), { link: text, kept: undefined }, registeredModels);
 
-    // A link copied on the Standard page carries no Band list and opens on the classifier's, the sender's unedited one.
-    expect(sender.chart.bands).toEqual(defaultChartSettings(pmvPpdAshrae).bands);
+    // A link copied on the Standard page carries no output painted and no Band list, and opens on the first output,
+    // every list unset, as the sender's unedited chart settings are.
+    expect(sender.chart.toChartSettings()).toEqual(defaultChartSettings(pmvPpdAshrae));
     const expected = new Session({ ...linkSessionOf(sender), charts: new Map([[pmvPpdAshrae, sender.chart.toChartSettings()]]) });
     expect(expected.setAddress(standardAddress(pmvPpdIso))).toBe(false);
     expect(openedOn(session)).toEqual(openedOn(expected));
@@ -357,6 +358,37 @@ describe("the first address's load with a link", () => {
     const { session, toasts } = firstLoadAt(standardAddress(pmvPpdIso), { link: linkTextOf(sender), kept: undefined }, registeredModels);
 
     expect(openedOn(session)).toEqual({ written: defaultSession(pmvPpdIso), page: page.standard, pendingSwitch: null });
+    expect(toasts).toEqual(["linkRefused"]);
+  });
+});
+
+// An entered air speed or clothing insulation is held to the model's row for what the model takes (ADR-0002
+// decision 93, rule 1): PMV (ASHRAE 55)'s 0 – 2 m/s and 0 – 1.5 clo, PMV (ISO 7730)'s 0 – 1 m/s and 0 – 2 clo.
+describe("the first address's load, with an air speed or a clothing insulation past the model's row", () => {
+  const pastTheRow = [
+    { model: pmvPpdAshrae, quantity: q.v, value: 3, end: 2 },
+    { model: pmvPpdAshrae, quantity: q.clo, value: 2, end: 1.5 },
+    { model: pmvPpdIso, quantity: q.v, value: 1.5, end: 1 },
+    { model: pmvPpdIso, quantity: q.clo, value: 3, end: 2 },
+  ] as const;
+
+  it.each(pastTheRow)("in a kept text on $model.info.label is cut to the row's end, with the cut toast once ($quantity.key)", ({ model, quantity, value, end }) => {
+    const kept = new Session(model);
+    kept.slots[0].setEntered(quantity, value);
+
+    const { session, toasts } = firstLoadAt(standardAddress(model), { link: undefined, kept: keptTextOf(kept) }, registeredModels);
+
+    expect(session.slots[0].values.get(quantity)).toBe(end);
+    expect(toasts).toEqual(["valuesCut"]);
+  });
+
+  it.each(pastTheRow)("in a link on $model.info.label is refused, with the refusal's toast alone ($quantity.key)", ({ model, quantity, value }) => {
+    const sender = new Session(model);
+    sender.slots[0].setEntered(quantity, value);
+
+    const { session, toasts } = firstLoadAt(standardAddress(model), { link: linkTextOf(sender), kept: undefined }, registeredModels);
+
+    expect(openedOn(session)).toEqual({ written: defaultSession(model), page: page.standard, pendingSwitch: null });
     expect(toasts).toEqual(["linkRefused"]);
   });
 });

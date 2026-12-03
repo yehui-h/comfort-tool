@@ -4,9 +4,14 @@ import { describe, expect, it } from "vitest";
 import { standardOf, type ModelDeclaration } from "$lib/core/modelDeclaration";
 import { page } from "$lib/core/page";
 import { adaptiveAshrae } from "$lib/models/adaptiveAshrae";
+import { adaptiveEn } from "$lib/models/adaptiveEn";
+import { discomfortIndex } from "$lib/models/discomfortIndex";
 import { heatIndexRothfusz } from "$lib/models/heatIndexRothfusz";
+import { heatIndexSchoen } from "$lib/models/heatIndexSchoen";
+import { phs } from "$lib/models/phs";
 import { pmvPpdAshrae } from "$lib/models/pmvPpdAshrae";
 import { pmvPpdIso } from "$lib/models/pmvPpdIso";
+import { utci } from "$lib/models/utci";
 import { registeredModels } from "$lib/models";
 import type { ModelGroup } from "$lib/ui/inputs/ModelSelect.svelte";
 import {
@@ -79,6 +84,10 @@ describe("routeSegmentsOf", () => {
     expect(routeSegmentsOf(pmvPpdIso)).toEqual({ standard: "iso-7730-2025", model: "pmv-ppd-iso" });
   });
 
+  it("spells a standard's part into its segment, as EN 16798-1:2019's", () => {
+    expect(routeSegmentsOf(adaptiveEn)).toEqual({ standard: "en-16798-1-2019", model: "adaptive-en" });
+  });
+
   it("throws for a model with no standard, which has no Standard page", () => {
     expect(() => routeSegmentsOf(fixtureWithoutStandard)).toThrow();
   });
@@ -140,6 +149,11 @@ describe("exploreSegmentsOf", () => {
   it("names a model with no standard, which has an Explore page", () => {
     expect(exploreSegmentsOf(fixtureWithoutStandard)).toEqual({ model: "fixture-no-standard" });
   });
+
+  it("names the Discomfort Index discomfort-index, which has no Standard page", () => {
+    expect(exploreSegmentsOf(discomfortIndex)).toEqual({ model: "discomfort-index" });
+    expect(() => routeSegmentsOf(discomfortIndex)).toThrow();
+  });
 });
 
 describe("modelByExploreSegment", () => {
@@ -151,6 +165,11 @@ describe("modelByExploreSegment", () => {
   it("returns nothing for a segment no model declares, or none", () => {
     expect(modelByExploreSegment("no-such-model", fixtures)).toBeUndefined();
     expect(modelByExploreSegment(undefined, fixtures)).toBeUndefined();
+  });
+
+  it("finds Heat Index (Schoen) at heat-index-schoen, the address its name gives it, and gives it no Standard page", () => {
+    expect(modelByExploreSegment("heat-index-schoen")).toBe(heatIndexSchoen);
+    expect(standardModels()).not.toContain(heatIndexSchoen);
   });
 
   it("round-trips every registered model through its own Explore segments", () => {
@@ -165,6 +184,8 @@ describe("standardLinks", () => {
     expect(standardLinks().map(({ standard, address }) => [standard.label, address.page, address.model])).toEqual([
       ["ASHRAE 55:2023", page.standard, pmvPpdAshrae],
       ["ISO 7730:2025", page.standard, pmvPpdIso],
+      ["EN 16798-1:2019", page.standard, adaptiveEn],
+      ["ISO 7933:2023", page.standard, phs],
     ]);
   });
 
@@ -244,11 +265,26 @@ describe("modelChoicesOn", () => {
     ]);
   });
 
-  it("offers on Explore ASHRAE 55:2023, ISO 7730:2025 and then Heat Index alone, every registered model once in registry order", () => {
+  it("offers on Explore ASHRAE 55:2023, ISO 7730:2025, EN 16798-1:2019, ISO 7933:2023, each with the models under it, and then the models with no standard, every registered model once in registry order", () => {
     for (const model of registeredModels) {
       const groups = modelChoicesOn({ page: page.explore, model });
-      expect(groups.map(({ standard }) => standard?.label)).toEqual(["ASHRAE 55:2023", "ISO 7730:2025", undefined]);
-      expect(groups[groups.length - 1].models).toEqual([heatIndexRothfusz]);
+      expect(groups.map(({ standard }) => standard?.label)).toEqual([
+        "ASHRAE 55:2023",
+        "ISO 7730:2025",
+        "EN 16798-1:2019",
+        "ISO 7933:2023",
+        undefined,
+      ]);
+      for (const { standard, models } of groups.slice(0, -1)) {
+        for (const member of models) {
+          expect(standardOf(member), `${member.info.label} under ${standard?.label}`).toBe(standard?.id);
+        }
+      }
+      const withoutStandard = groups[groups.length - 1].models;
+      expect(withoutStandard).toEqual(expect.arrayContaining([heatIndexRothfusz, heatIndexSchoen, utci, discomfortIndex]));
+      for (const other of withoutStandard) {
+        expect(standardOf(other), other.info.label).toBeUndefined();
+      }
       expect(groups.flatMap(({ models }) => models)).toEqual(registeredModels);
     }
   });

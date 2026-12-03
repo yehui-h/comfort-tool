@@ -14,11 +14,13 @@ export const pmvPpdIso = {
   // bins its info classifies `category` with, that edition's (decision 80). A
   // library release that changes its default changes both.
   info: PMV_PPD_ISO_INFO,
-  // After the quantities, the app's fixed policy: `wme: 0`, since external
-  // work is not an input of the app; `limit_inputs: false`, since the app
-  // gates entered values itself and reads the rows the run breaks off
-  // `warnings`; `round_output: false`, since the charts trace the zones on
-  // a scan of this `pmv` and the display rounds. No `units`: the library's
+  // After the quantities, the app's fixed policy, where it differs from the
+  // library's defaults: no `wme`, since external work is not an input of the
+  // app and the library's default, 0, is the one source (ADR-0002 decision 93,
+  // rule 3); `limit_inputs: false`, since the app gates entered values itself
+  // and reads the rows the run breaks off `warnings`; `round_output: false`,
+  // since the charts trace the zones on a scan of this `pmv` and the display
+  // rounds. No `units`: the library's
   // default is SI, and so is the boundary (ADR-0002 decision 1).
   run: (inputs) =>
     pmv_ppd_iso({
@@ -28,7 +30,6 @@ export const pmvPpdIso = {
       rh: inputs.rh,
       met: inputs.met,
       clo: inputs.clo,
-      wme: 0,
       limit_inputs: false,
       round_output: false,
     }),
@@ -42,10 +43,9 @@ export const pmvPpdIso = {
   ],
   // Demonstration ranges: the deployed tool's where it draws the quantity and
   // its range holds what may be entered (`hr`, 30 g/kg past the 27.2 g/kg of
-  // saturated air at 30 °C; `rh`), else what may be entered (`tr`), or what
-  // the model is given inside its rows (`v` by `vr`'s bound; the clothing
-  // insulation, and the dynamic one with it, past the 3.13 clo given as the
-  // model's 2 at 4 met where `vr` is 1 m/s).
+  // saturated air at 30 °C; `rh`), else what may be entered (`tr`; an air
+  // speed and a clothing insulation, held to the model's `vr` and `clo` rows in
+  // either entry mode, ADR-0002 decision 93, rules 1 and 2).
   // `tdb` and `operative_tmp` end at 30 °C, the model's entry bound, so every
   // temperature the plot draws can be entered, no longer at 35 °C, one short
   // of the deployed EN page's 36 (ADR-0002 decision 89).
@@ -58,14 +58,16 @@ export const pmvPpdIso = {
     { quantity: q.vr, min: 0, max: 1 },
     { quantity: q.rh, min: 0, max: 100 },
     { quantity: q.met, min: 0.8, max: 4 },
-    { quantity: q.clo, min: 0, max: 4 },
-    { quantity: q.clo_dynamic, min: 0, max: 4 },
+    { quantity: q.clo, min: 0, max: 2 },
+    { quantity: q.clo_dynamic, min: 0, max: 2 },
   ],
   table: [q.tsv, q.category, q.pmv, q.ppd],
   // The scanned number is `pmv`, cut by the same thermal-sensation bins the
   // kernel classifies `tsv` with. `category`'s bins cannot cut the Bands:
   // they cut |PMV|, not the signed `pmv` scanned here, and the drift test
-  // checks the Bands against the output they name.
+  // checks the Bands against the output they name. Explore may paint `ppd`
+  // instead, which the library does not classify: it starts on one band below
+  // 10 %, an Edge chosen in this file (ADR-0002 decision 94, rule 2).
   //
   // The zones are cut from a scan of `run` itself: Fanger unmodified at this edition.
   // The elevated-air-speed cooling effect belongs to `pmv_ppd_ashrae`.
@@ -74,8 +76,7 @@ export const pmvPpdIso = {
   // so a PMV of exactly 0.5 is III. The deployed tool's `≤` is a difference
   // not ported.
   scan: {
-    output: q.pmv,
-    bands: q.tsv,
+    outputs: [{ output: q.pmv, bands: q.tsv }, { output: q.ppd, defaultEdge: 10 }],
     comfortZones: categoryZones(PMV_PPD_ISO_INFO.outputs.category.classifier),
   },
   charts: [{ type: chartType.psychrometric }, { type: chartType.dynamic, axes: { x: q.tdb, y: q.v } }],

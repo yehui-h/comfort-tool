@@ -115,6 +115,13 @@ const displayUnits = {
   angle: sameInBothSystems({ symbol: "°", step: 1 }),
   irradiance: sameInBothSystems({ symbol: "W/m²", step: 10 }),
   fraction: sameInBothSystems({ symbol: "", step: 0.01 }),
+  // PHS's exposure limits and sweat loss, as the library gives them in both
+  // systems: minutes, and the grams of sweat of the whole person.
+  duration: sameInBothSystems({ symbol: "min", step: 1 }),
+  mass: sameInBothSystems({ symbol: "g", step: 1 }),
+  // The sports heat stress risk's level, a number with no unit
+  // (`risk_level_interpolated`, 1.0 to 4.9), its Edges typed to 0.1.
+  riskLevel: sameInBothSystems({ symbol: "", step: 0.1 }),
   // A band's label (`tsv`, `stress_category`): no unit, no meaningful
   // step — it is never an editable input.
   label: sameInBothSystems({ symbol: "", step: 0 }),
@@ -128,6 +135,32 @@ const displayUnits = {
 export function displayUnitFor(quantity: Quantity, system: UnitSystem): DisplayUnit {
   const pair: UnitPair = displayUnits[quantity.kind];
   return system === unitSystem.si ? pair.si : pair.ip;
+}
+
+// The unit the app holds a kind's values in, the library's SI unit, where
+// its SI display unit is another: pressures are held in pascals and shown in
+// kPa, the humidity ratio in kg/kg and shown in g/kg. Every other kind is held
+// in its SI display unit.
+const heldUnitsNotShown: Partial<Record<QuantityKind, string>> = {
+  pressure: "Pa",
+  atmosphericPressure: "Pa",
+  humidityRatio: "kg/kg",
+};
+
+/**
+ * The unit a library row of `quantity` stated in `rowUnit` is shown in, where
+ * that is not the unit the app holds `quantity` in: the library's unit, in
+ * both unit systems, its numbers unconverted (PHS's metabolic rate in W/m²,
+ * UTCI's vapour pressure in kPa; ADR-0002 decision 93 rule 11). `undefined`
+ * where the row is in the held unit or states none: it is shown as any value
+ * of `quantity` is ({@link displayUnitFor}).
+ */
+export function unconvertedUnitFor(quantity: Quantity, rowUnit: string | null): DisplayUnit | undefined {
+  const heldUnit = heldUnitsNotShown[quantity.kind] ?? displayUnitFor(quantity, unitSystem.si).symbol;
+  if (rowUnit === null || rowUnit === heldUnit) {
+    return undefined;
+  }
+  return { symbol: rowUnit, step: 0, toSi: identity, fromSi: identity };
 }
 
 /** `quantity`'s label with its display unit in brackets, or the bare label when the unit has no symbol. */

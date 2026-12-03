@@ -1,5 +1,9 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { Standard } from "jsthermalcomfort";
 import { readFileSync } from "node:fs";
+import { standardOf } from "../../src/core/modelDeclaration";
+import { registeredModels } from "../../src/models";
+import { exploreSegmentsOf } from "../../src/routes/routeModels";
 
 /**
  * The page answers the window (ADR-0002 decision 73, rule 10): at one width,
@@ -14,7 +18,7 @@ import { readFileSync } from "node:fs";
  * with itself before and after a click; nothing is a screenshot.
  */
 
-/** ASHRAE 55's two models: PMV has a chart of both types, and a switch from Adaptive can ask. */
+/** ASHRAE 55's two models: PMV has a chart of both types. */
 const PMV_ADDRESS = "/standard/ashrae-55-2023/pmv-ppd-ashrae";
 const ADAPTIVE_ADDRESS = "/standard/ashrae-55-2023/adaptive-ashrae";
 /** The default model's Standard page, where the header's mark goes: PMV (ASHRAE 55)'s. */
@@ -25,6 +29,11 @@ const ISO_ADDRESS = "/standard/iso-7730-2025/pmv-ppd-iso";
 const EXPLORE_ADDRESS = "/explore/pmv-ppd-ashrae";
 /** PMV (ISO 7730) on Explore, which draws the same result table as Standard. */
 const ISO_EXPLORE_ADDRESS = "/explore/pmv-ppd-iso";
+
+/** Follows the sidebar's link to PMV (ISO 7730)'s Standard page, an in-app switch that asks as the model select does. */
+async function switchToIso(page: Page) {
+  await page.getByRole("navigation").getByRole("link", { name: "ISO 7730:2025", exact: true }).click();
+}
 
 /** The words that end a link to another site, a screen reader's alone (ADR-0002 decision 89, rule 2). */
 const NEW_TAB = "(opens in a new tab)";
@@ -239,21 +248,17 @@ for (const width of [1440, 1280]) {
 
   test(`at ${width} px, the switch question opens and closes moving no region or the plot`, async ({ page }) => {
     await openStandard(page, width);
-    // PMV holds an air speed to its kind's bound alone; 3 m/s is past Adaptive's 2, so the switch asks.
+    // 1.5 m/s is inside PMV (ASHRAE 55)'s 2 and past PMV (ISO 7730)'s 1, so the switch by the sidebar's link asks.
     // Committed before the boxes are held: the run it gives breaks a bound, which its result row shows.
     const airSpeed = page.getByRole("spinbutton", { name: /^Air speed/ });
-    await airSpeed.fill("3");
+    await airSpeed.fill("1.5");
     await airSpeed.press("Enter");
     await expect(card(page, "Results").getByRole("img", { name: "Calculated, but outside these limits:" })).toBeVisible();
     const expectInPlace = await holdBoxes(page);
     const question = page.getByRole("dialog");
 
     await expectInPlace(async () => {
-      await page.getByRole("button", { name: "Model", exact: true }).click();
-      await expect(page.getByRole("option", { name: /^PMV/ })).toBeVisible();
-    });
-    await expectInPlace(async () => {
-      await page.getByRole("option", { name: /^Adaptive/ }).click();
+      await switchToIso(page);
       await expect(question).toBeVisible();
     });
     await expectInPlace(async () => {
@@ -265,20 +270,19 @@ for (const width of [1440, 1280]) {
 
 test("at 1440 px, the switch question's title and yes say limits and cut, and the yes cuts the value to the new model's bound and switches", async ({ page }) => {
   await openStandard(page, 1440);
-  // PMV holds an air speed to its kind's bound alone; 3 m/s is past Adaptive's 2, so the switch asks.
+  // 1.5 m/s is inside PMV (ASHRAE 55)'s 2 and past PMV (ISO 7730)'s 1, so the switch by the sidebar's link asks.
   const airSpeed = page.getByRole("spinbutton", { name: /^Air speed/ });
-  await airSpeed.fill("3");
+  await airSpeed.fill("1.5");
   await airSpeed.press("Enter");
-  await page.getByRole("button", { name: "Model", exact: true }).click();
-  await page.getByRole("option", { name: /^Adaptive/ }).click();
+  await switchToIso(page);
   const question = page.getByRole("dialog", { name: "Values outside the new model's limits" });
   await expect(question).toBeVisible();
 
   await question.getByRole("button", { name: "Yes, cut and switch", exact: true }).click();
 
   await expect(question).toBeHidden();
-  await expect(page).toHaveURL((url) => url.pathname === ADAPTIVE_ADDRESS);
-  await expect(airSpeed).toHaveValue("2");
+  await expect(page).toHaveURL((url) => url.pathname === ISO_ADDRESS);
+  await expect(airSpeed).toHaveValue("1");
 });
 
 test("at 1440 px, the humidity menu's relative-humidity and humidity-ratio lines and Reset's question say the atmospheric pressure", async ({ page }) => {
@@ -428,6 +432,126 @@ test("at 1440 px with three compared slots, the legend wraps above the plot and 
   }
 });
 
+/** The border colour, `--border`, as the browser computes it. */
+const BORDER_COLOUR = "rgb(226, 232, 240)";
+
+/**
+ * The chart legend's groups and rules as the page draws them (ADR-0002
+ * decision 93, rule 7). A group runs from an item with a rule before it, or
+ * the first item, to the next; each is named by the label of its marker item,
+ * or `chart` where it has none. Each rule says where it stands: in the gap
+ * between the item before it and its own on one line, outside the legend's
+ * left edge where its item starts a line (so the legend clips it), or
+ * elsewhere, a stray mark.
+ */
+async function legendGroupsOf(page: Page) {
+  return card(page, "Chart")
+    .locator(".chart-legend")
+    .evaluate((legend) => {
+      const edge = legend.getBoundingClientRect().left;
+      const groups: { marker: string | null }[] = [];
+      const rules: {
+        place: "between" | "outside" | "stray";
+        colour: string;
+        width: string;
+        height: number;
+        ariaHidden: string | null;
+      }[] = [];
+      const items = [...legend.querySelectorAll(":scope > li")];
+      items.forEach((item, index) => {
+        const rule = item.querySelector(".legend-rule");
+        if (index === 0 || rule !== null) {
+          groups.push({ marker: null });
+        }
+        if (item.querySelector(".swatch-marker") !== null) {
+          groups[groups.length - 1].marker = item.textContent.trim();
+        }
+        if (rule === null) {
+          return;
+        }
+        const own = item.getBoundingClientRect();
+        const line = rule.getBoundingClientRect();
+        const before = items[index - 1].getBoundingClientRect();
+        const onOneLine = Math.abs(before.top - own.top) < 1;
+        const place =
+          onOneLine && before.right <= line.left && line.right <= own.left ? "between" : line.right <= edge ? "outside" : "stray";
+        const style = getComputedStyle(rule);
+        rules.push({
+          place,
+          colour: style.borderLeftColor,
+          width: style.borderLeftWidth,
+          height: line.height,
+          ariaHidden: rule.getAttribute("aria-hidden"),
+        });
+      });
+      return { groups: groups.map((group) => group.marker ?? "chart"), rules };
+    });
+}
+
+/** Expects every rule of the legend thin, in the border colour, hidden from a screen reader and in no stray place. */
+async function expectTidyRules(page: Page) {
+  const { rules } = await legendGroupsOf(page);
+  for (const rule of rules) {
+    expect(rule).toMatchObject({ colour: BORDER_COLOUR, width: "1px", ariaHidden: "true" });
+    expect(rule.place).not.toBe("stray");
+    expect(rule.height).toBeGreaterThan(0);
+  }
+}
+
+/** Turns Compare on and shows three slots. */
+async function compareThree(page: Page) {
+  await page.getByRole("switch", { name: "Compare", exact: true }).click();
+  await page.getByRole("button", { name: "Input 3", exact: true }).click();
+  await expect(page.getByRole("row", { name: /^Input 3/ })).toBeVisible();
+}
+
+// The legend separates its groups (ADR-0002 decision 93, rule 7): the chart's own items, the relative-humidity line
+// and the Band list's, then each slot drawn, with a rule between two, whatever Compare holds, on each chart type.
+const legendCases = [
+  { address: PMV_ADDRESS, chartType: "Psychrometric", one: ["chart", "Input"], three: ["chart", "Input 1", "Input 2", "Input 3"] },
+  { address: PMV_ADDRESS, chartType: "Dynamic", one: ["Input"], three: ["Input 1", "Input 2", "Input 3"] },
+  { address: ADAPTIVE_ADDRESS, chartType: null, one: ["Input"], three: ["Input 1", "Input 2", "Input 3"] },
+  { address: EXPLORE_ADDRESS, chartType: "Psychrometric", one: ["chart", "Input"], three: null },
+  { address: EXPLORE_ADDRESS, chartType: "Dynamic", one: ["chart", "Input"], three: null },
+] as const;
+for (const { address, chartType, one, three } of legendCases) {
+  test(`at 1440 px on ${address}${chartType === null ? "" : `'s ${chartType} chart`}, a rule stands between two adjacent legend groups, with one slot${three === null ? "" : " and with three"}`, async ({ page }) => {
+    await openStandard(page, 1440, address);
+    if (chartType !== null) {
+      await chooseChartType(page, chartType);
+    }
+    await expect.poll(async () => (await legendGroupsOf(page)).groups).toEqual(one);
+    expect((await legendGroupsOf(page)).rules.map((rule) => rule.place)).toEqual(one.slice(1).map(() => "between"));
+    await expectTidyRules(page);
+    if (three !== null) {
+      await compareThree(page);
+      await expect.poll(async () => (await legendGroupsOf(page)).groups).toEqual(three);
+      expect((await legendGroupsOf(page)).rules).toHaveLength(three.length - 1);
+      await expectTidyRules(page);
+    }
+  });
+}
+
+for (const width of [1440, 375]) {
+  test(`at ${width} px with three compared slots, the legend wraps with no rule starting or ending a line, and reads as its items`, async ({ page }) => {
+    await openStandard(page, width);
+    await compareThree(page);
+    await expect.poll(async () => (await legendGroupsOf(page)).groups).toEqual(["chart", "Input 1", "Input 2", "Input 3"]);
+    await expectTidyRules(page);
+
+    // A screen reader reads a list of the items alone, each its label.
+    const legend = card(page, "Chart").locator(".chart-legend");
+    const labels = (await legend.locator(":scope > li").allTextContents()).map((label) => label.trim());
+    const read = (await legend.ariaSnapshot()).split("\n");
+    expect(read[0]).toBe("- list:");
+    expect(read.slice(1)).toHaveLength(labels.length);
+    read.slice(1).forEach((line, index) => {
+      expect(line).toMatch(/^ {2}- listitem: /);
+      expect(line).toContain(labels[index]);
+    });
+  });
+}
+
 /** A box in an Image's SVG, in its px from the file's top left. */
 interface FileBox {
   top: number;
@@ -455,9 +579,9 @@ interface ImageParts {
 /**
  * Downloads the chart shown as an SVG Image through Export image's dialog at
  * `size`, with its default title and the Input summary and footer, or with
- * neither, and reads its parts.
+ * neither, and returns the file's text.
  */
-async function downloadedImageOf(page: Page, size: string, titleSummaryAndFooter: boolean): Promise<ImageParts> {
+async function downloadedSvgOf(page: Page, size: string, titleSummaryAndFooter: boolean): Promise<string> {
   await page.getByRole("button", { name: "Export image" }).click();
   const dialog = page.getByRole("dialog");
   if (!titleSummaryAndFooter) {
@@ -470,7 +594,46 @@ async function downloadedImageOf(page: Page, size: string, titleSummaryAndFooter
     page.waitForEvent("download"),
     dialog.getByRole("button", { name: "Download", exact: true }).click(),
   ]);
-  const svg = readFileSync((await download.path())!, "utf8");
+  return readFileSync((await download.path())!, "utf8");
+}
+
+/**
+ * The legend groups of the SVG Image of the chart shown, at `size` with no
+ * title, summary or footer, as Plotly draws them, in order: each its entries'
+ * texts and the box its symbols and texts cover.
+ */
+async function legendGroupsOfImage(page: Page, size: string) {
+  const svg = await downloadedSvgOf(page, size, false);
+  const view = await page.context().newPage();
+  try {
+    await view.setContent(`<body style="margin: 0">${svg}</body>`);
+    return await view.evaluate(() =>
+      [...document.querySelectorAll("g.legend g.groups")].map((group) => {
+        const boxes = [...group.querySelectorAll(".legendtext, .legendsymbols")].map((part) => part.getBoundingClientRect());
+        return {
+          texts: [...group.querySelectorAll("g.traces")].map((entry) => entry.querySelector(".legendtext")?.textContent ?? ""),
+          box: {
+            top: Math.min(...boxes.map((box) => box.top)),
+            bottom: Math.max(...boxes.map((box) => box.bottom)),
+            left: Math.min(...boxes.map((box) => box.left)),
+            right: Math.max(...boxes.map((box) => box.right)),
+          },
+        };
+      }),
+    );
+  } finally {
+    await view.close();
+  }
+}
+
+/** The px two boxes stand apart, across or down, whichever is wider; 0 where they overlap. */
+function gapBetween(a: FileBox, b: FileBox) {
+  return Math.max(0, b.left - a.right, a.left - b.right, b.top - a.bottom, a.top - b.bottom);
+}
+
+/** Downloads the chart shown as an SVG Image, as {@link downloadedSvgOf} does, and reads its parts. */
+async function downloadedImageOf(page: Page, size: string, titleSummaryAndFooter: boolean): Promise<ImageParts> {
+  const svg = await downloadedSvgOf(page, size, titleSummaryAndFooter);
   const view = await page.context().newPage();
   try {
     await view.setContent(`<body style="margin: 0">${svg}</body>`);
@@ -513,6 +676,12 @@ async function downloadedImageOf(page: Page, size: string, titleSummaryAndFooter
 /** The most room, in px, an Image leaves over its first part and under its last: its margin, no empty band. */
 const IMAGE_EDGE_ROOM = 10;
 
+/**
+ * The least room, in px, between two groups of an Image's legend: Plotly
+ * stands two groups side by side its gap between two items, 5 px, apart.
+ */
+const IMAGE_LEGEND_GROUP_GAP = 4;
+
 /** True where `upper` ends at or above `lower`'s top. */
 function isAbove(upper: FileBox, lower: FileBox) {
   return upper.bottom <= lower.top;
@@ -536,6 +705,23 @@ for (const [size, ratio] of [["Single column", 4 / 3], ["Double column", 16 / 9]
     expect(image.yTicks.length).toBeGreaterThan(0);
     for (const tick of image.yTicks) {
       expect(tick.left).toBeGreaterThanOrEqual(plotArea.right);
+    }
+  });
+
+  test(`Export image's SVG at ${size} with three compared slots separates its legend's groups as the page does`, async ({ page }) => {
+    await openStandard(page, 1440);
+    await compareThree(page);
+    const groups = await legendGroupsOfImage(page, size);
+    // Plotly's own groups: the chart's own items, then each slot's, its marker last; no entry without text.
+    expect(groups.map((group) => group.texts)).toEqual([
+      ["Relative humidity"],
+      ...["Input 1", "Input 2", "Input 3"].map((slot) => [expect.stringMatching(new RegExp(`^${slot} · `)), slot]),
+    ]);
+    // Each group reads together and apart from every other: no two groups' boxes overlap or come closer than an item's gap.
+    for (const [index, group] of groups.entries()) {
+      for (const other of groups.slice(index + 1)) {
+        expect(gapBetween(group.box, other.box), JSON.stringify([group, other])).toBeGreaterThanOrEqual(IMAGE_LEGEND_GROUP_GAP);
+      }
     }
   });
 
@@ -852,7 +1038,7 @@ test.describe("the header and the footer on a phone and on a desktop", () => {
  */
 test.describe("links to other sites", () => {
   /** The user guide's address while the rewrite is on its branch (the rewrite plan's Phase 6 item 6 moves it). */
-  const USER_GUIDE = "https://github.com/FedericoTartarini/comfort-tool/blob/rewrite/v1/docs/user-guide.md";
+  const USER_GUIDE = "https://github.com/FedericoTartarini/comfort-tool/blob/dev/docs/user-guide.md";
 
   /** Where the link's visible content, its text or its image without the words, starts and ends. */
   function visibleEdges(link: Locator) {
@@ -1033,12 +1219,14 @@ test.describe("the sidebar's toggle", () => {
   });
 });
 
-test("at 1440 px, the sidebar's Standard items read ASHRAE 55:2023 then ISO 7730:2025, the registry's order", async ({ page }) => {
+test("at 1440 px, the sidebar's Standard items read ASHRAE 55:2023, ISO 7730:2025, EN 16798-1:2019 then ISO 7933:2023, the registry's order", async ({ page }) => {
   await openStandard(page, 1440);
 
   await expect(page.getByRole("navigation").getByRole("group", { name: "Standard" }).getByRole("link")).toHaveText([
     "ASHRAE 55:2023",
     "ISO 7730:2025",
+    "EN 16798-1:2019",
+    "ISO 7933:2023",
   ]);
 });
 
@@ -1058,14 +1246,45 @@ test("an address in the old form, without a year, opens the default model with t
   await expect(page.getByRole("button", { name: "Model", exact: true })).toHaveText("PMV / PPD (ASHRAE 55)");
 });
 
-test("at 1440 px, Explore's model select lists its models under ASHRAE 55:2023, ISO 7730:2025 and Other, Heat Index under the last", async ({ page }) => {
+test("at 1440 px, Explore's model select lists its models under ASHRAE 55:2023, ISO 7730:2025, EN 16798-1:2019, ISO 7933:2023 and Other, the registry's ISO 7933:2023 models under it, the two Heat Indexes, UTCI and the Discomfort Index under the last", async ({ page }) => {
   await openStandard(page, 1440, EXPLORE_ADDRESS);
   await page.getByRole("button", { name: "Model", exact: true }).click();
   const list = page.getByRole("listbox");
 
-  await expect(list.locator('[data-slot="select-group-heading"]')).toHaveText(["ASHRAE 55:2023", "ISO 7730:2025", "Other"]);
+  await expect(list.locator('[data-slot="select-group-heading"]')).toHaveText([
+    "ASHRAE 55:2023",
+    "ISO 7730:2025",
+    "EN 16798-1:2019",
+    "ISO 7933:2023",
+    "Other",
+  ]);
   // The heading names its group, as a screen reader announces it.
-  await expect(list.getByRole("group", { name: "Other" }).getByRole("option")).toHaveText(["Heat Index (Rothfusz)"]);
+  await expect(list.getByRole("group", { name: "EN 16798-1:2019" }).getByRole("option")).toHaveText(["Adaptive (EN 16798-1)"]);
+  await expect(list.getByRole("group", { name: "ISO 7933:2023" }).getByRole("option")).toHaveText(
+    registeredModels.filter((model) => standardOf(model) === Standard.iso_7933_2023).map((model) => model.info.label),
+  );
+  // These, in this order; a model registered later says in its own test where it stands.
+  await expect(list.getByRole("group", { name: "Other" }).getByRole("option")).toContainText([
+    "Heat Index (Rothfusz)",
+    "Heat Index (Schoen)",
+    "UTCI",
+    "Discomfort Index (DI)",
+  ]);
+});
+
+test("at 1440 px, Heat Index (Schoen) loads from its own address with no page error, and its result row reads its stress category and Heat index at the defaults", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await openStandard(page, 1440, "/explore/heat-index-schoen");
+
+  await expect(page.getByRole("button", { name: "Model", exact: true })).toHaveText("Heat Index (Schoen)");
+  const table = card(page, "Results").getByRole("table");
+  await expect(table.getByRole("columnheader")).toHaveText(["Input", "Thermal stress category", "Heat index"]);
+  // 30 °C and 50 %: the library gives 31.42 °C, "caution".
+  const cells = table.getByRole("row").nth(1).getByRole("cell");
+  await expect(cells.nth(1)).toHaveText(/^caution$/i);
+  await expect(cells.nth(2)).toHaveText("31.42 °C");
+  expect(errors).toEqual([]);
 });
 
 test("at 1440 px, the Standard page's model select lists its models under no heading", async ({ page }) => {
@@ -1075,6 +1294,42 @@ test("at 1440 px, the Standard page's model select lists its models under no hea
 
   await expect(list.getByRole("option")).toHaveCount(2);
   await expect(list.locator('[data-slot="select-group-heading"]')).toHaveCount(0);
+});
+
+/**
+ * A select's list is never taller than the room the window gives it, and
+ * scrolls inside to its last option (ADR-0002 decision 76, as noted
+ * 2026-11-27).
+ */
+test("at 1440 × 400, Explore's open model select stands inside the window, and its last model can be scrolled to and chosen, with no page error", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const HEIGHT = 400;
+  const last = registeredModels[registeredModels.length - 1];
+  await page.setViewportSize({ width: 1440, height: HEIGHT });
+  await page.goto(EXPLORE_ADDRESS);
+  await page.getByRole("button", { name: "Model", exact: true }).click();
+  const list = page.locator('[data-slot="select-content"]');
+  await expect(list).toBeVisible();
+  // The list zooms in; read its box once it stands at its size.
+  await list.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)));
+
+  const box = await boundingBoxOf(list);
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.y + box.height).toBeLessThanOrEqual(HEIGHT);
+  const option = list.getByRole("option", { name: last.info.label, exact: true });
+  // The window is short enough that the last model starts below the list's visible part.
+  expect((await boundingBoxOf(option)).y).toBeGreaterThan(box.y + box.height);
+
+  await option.scrollIntoViewIfNeeded();
+  const scrolled = await boundingBoxOf(option);
+  expect(scrolled.y).toBeGreaterThanOrEqual(box.y);
+  expect(scrolled.y + scrolled.height).toBeLessThanOrEqual(box.y + box.height);
+  await option.click();
+
+  await expect(page).toHaveURL((url) => url.pathname === `/explore/${exploreSegmentsOf(last).model}`);
+  await expect(page.getByRole("button", { name: "Model", exact: true })).toHaveText(last.info.label);
+  expect(errors).toEqual([]);
 });
 
 /**
@@ -1131,11 +1386,10 @@ test.describe("the slots' labels", () => {
 
   test("at 1440 px, name the switch question's slot column by position while the session holds more than one slot, Compare on or off and slot 2 disabled too, and none while it holds one", async ({ page }) => {
     const question = page.getByRole("dialog");
-    // PMV holds an air speed to its kind's bound alone; 3 m/s is past Adaptive's 2, so the switch asks.
+    // 1.5 m/s is inside PMV (ASHRAE 55)'s 2 and past PMV (ISO 7730)'s 1, so the switch by the sidebar's link asks.
     async function askSwitch(airSpeed: Locator) {
-      await airSpeed.fill("3");
-      await page.getByRole("button", { name: "Model", exact: true }).click();
-      await page.getByRole("option", { name: /^Adaptive/ }).click();
+      await airSpeed.fill("1.5");
+      await switchToIso(page);
       await expect(question).toBeVisible();
     }
     async function decline() {
@@ -1151,7 +1405,7 @@ test.describe("the slots' labels", () => {
 
     // Compare enables slot 2 on first use; slot 3 stays disabled.
     await page.getByRole("switch", { name: "Compare", exact: true }).click();
-    await page.getByRole("spinbutton", { name: /^Air speed.*, Input 2$/ }).fill("3");
+    await page.getByRole("spinbutton", { name: /^Air speed.*, Input 2$/ }).fill("1.5");
     await askSwitch(page.getByRole("spinbutton", { name: /^Air speed.*, Input 1$/ }));
     await expect(question.getByRole("columnheader")).toHaveCount(4);
     await expect(question.getByRole("cell", { name: /^Input \d$/ })).toHaveText(["Input 1", "Input 2"]);
@@ -1733,6 +1987,62 @@ test.describe("compared slots that start apart", () => {
 
     await expect(metabolicRate(page, "Input 3")).toHaveValue("4");
     await expect(toasts(page)).toHaveCount(0);
+  });
+});
+
+/**
+ * Input 1 is drawn in the text's ink, so its marker does not disappear into Explore's blue Bands; a marker Swatch on
+ * a slot button is edged in white, as the chart's marker is, so Input 1's shows on the pressed button's dark fill
+ * (ADR-0002 decision 93, rule 6).
+ */
+test.describe("slot 1 in ink", () => {
+  const INK = "rgb(15, 23, 42)";
+  const WHITE = "rgb(255, 255, 255)";
+  /** The fill of every marker the plot draws, in drawing order, read off the drawn SVG. */
+  const drawnMarkerFills = (page: Page) =>
+    page.locator(".chart-plot .scatterlayer .points path.point").evaluateAll((points) => points.map((point) => getComputedStyle(point).fill));
+  /** A marker Swatch's edge: its four borders' widths and colours. */
+  const edgeOf = (swatch: Locator) =>
+    swatch.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return (["Top", "Right", "Bottom", "Left"] as const).map((side) => ({
+        width: style.getPropertyValue(`border-${side.toLowerCase()}-width`),
+        color: style.getPropertyValue(`border-${side.toLowerCase()}-color`),
+      }));
+    });
+
+  test("at 1440 px on Explore, Input 1's marker is the ink", async ({ page }) => {
+    await openStandard(page, 1440, EXPLORE_ADDRESS);
+    await expect.poll(() => drawnMarkerFills(page)).toEqual([INK]);
+  });
+
+  test("at 1440 px with Compare on, Input 1's marker is the ink, each slot button's Swatch has a white edge, and a legend's or a result row's marker Swatch has none", async ({ page }) => {
+    await openStandard(page, 1440);
+    await page.getByRole("switch", { name: "Compare", exact: true }).click();
+    await expect.poll(() => drawnMarkerFills(page)).toHaveLength(2);
+    expect((await drawnMarkerFills(page))[0]).toBe(INK);
+
+    const slotButtons = page.locator('[data-slot="toggle"]').filter({ hasText: /^\s*Input \d\s*$/ });
+    await expect(slotButtons).toHaveCount(3);
+    for (const swatch of await slotButtons.locator(".swatch-marker").all()) {
+      for (const side of await edgeOf(swatch)) {
+        expect(side.color).toBe(WHITE);
+        expect(parseFloat(side.width)).toBeGreaterThan(0);
+      }
+    }
+    const input1Button = slotButtons.filter({ hasText: "Input 1" });
+    await expect(input1Button).toHaveAttribute("data-state", "on");
+    expect(await input1Button.locator(".swatch-marker").evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(INK);
+
+    const onWhite = [
+      page.locator(".chart-legend .swatch-marker").first(),
+      card(page, "Results").getByRole("table").locator(".swatch-marker").first(),
+    ];
+    for (const swatch of onWhite) {
+      for (const side of await edgeOf(swatch)) {
+        expect(parseFloat(side.width)).toBe(0);
+      }
+    }
   });
 });
 

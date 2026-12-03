@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { HEAT_INDEX_ROTHFUSZ_INFO, PMV_PPD_ASHRAE_INFO, PMV_PPD_ISO_INFO, UTCI_INFO, type ClassifierBins } from "jsthermalcomfort";
+import {
+  DISCOMFORT_INDEX_INFO,
+  HEAT_INDEX_ROTHFUSZ_INFO,
+  HUMIDEX_INFO,
+  PMV_PPD_ASHRAE_INFO,
+  PMV_PPD_ISO_INFO,
+  SPORTS_HEAT_STRESS_RISK_INFO,
+  UTCI_INFO,
+  type ClassifierBins,
+} from "jsthermalcomfort";
 import { registeredModels } from "$lib/models";
-import { bandColors, chartColors, colorForBand, foregroundOn, palettes, type BandPalette } from "./bandPalette";
+import { bandColors, bandColorWithoutClassifier, chartColors, colorFamilies, colorForBand, foregroundOn, palettes, type BandPalette } from "./bandPalette";
 import { classifierOf } from "./modelDeclaration";
 import { palette } from "./palette";
 import { quantities } from "./quantities";
@@ -11,6 +20,7 @@ const ashraeSensation = classifierOf(PMV_PPD_ASHRAE_INFO, quantities.tsv);
 const isoCategory = classifierOf(PMV_PPD_ISO_INFO, quantities.category);
 const heatIndexStress = classifierOf(HEAT_INDEX_ROTHFUSZ_INFO, quantities.stress_category);
 const utciThermalStressCategory = classifierOf(UTCI_INFO, quantities.stress_category);
+const discomfortCondition = classifierOf(DISCOMFORT_INDEX_INFO, quantities.discomfort_condition);
 
 // ColorBrewer's RdBu-7, read cold to hot: the thermal-sensation scale's Cold … Hot.
 const rdBu7 = ["#2166ac", "#67a9cf", "#d1e5f0", "#f7f7f7", "#fddbc7", "#ef8a62", "#b2182b"];
@@ -33,6 +43,24 @@ describe("bandColors", () => {
 
   it("gives ISO 7730:2025's five bands YlOrRd-6 without its lightest, \"none\" unpainted", () => {
     expect(bandColors(isoCategory)).toEqual(["#fed976", "#feb24c", "#fd8d3c", "#f03b20", undefined]);
+  });
+
+  it("gives the Discomfort Index's six conditions YlOrRd-7 without its lightest, so each has a colour and none is near white", () => {
+    expect(bandColors(discomfortCondition)).toEqual(["#fed976", "#feb24c", "#fd8d3c", "#fc4e2a", "#e31a1c", "#b10026"]);
+  });
+
+  it("gives the sports heat stress risk's four recommendations YlOrRd-5 without its lightest, so each has a colour and none is near white", () => {
+    const recommendation = classifierOf(SPORTS_HEAT_STRESS_RISK_INFO, quantities.recommendation);
+    expect(bandColors(recommendation)).toEqual(["#fecc5c", "#fd8d3c", "#f03b20", "#bd0026"]);
+  });
+
+  it("gives Humidex's six discomforts YlOrRd-7 without its lightest, each a colour and none a slot hue", () => {
+    const humidexDiscomfort = classifierOf(HUMIDEX_INFO, quantities.discomfort);
+    const colors = bandColors(humidexDiscomfort);
+    expect(colors).toEqual(["#fed976", "#feb24c", "#fd8d3c", "#fc4e2a", "#e31a1c", "#b10026"]);
+    for (const hue of palette.slots) {
+      expect(colors, hue).not.toContain(hue);
+    }
   });
 
   it("gives UTCI's ten stress categories five blues, RdBu-11's grey at the sixth position and four reds", () => {
@@ -99,13 +127,24 @@ describe("bandColors", () => {
       const painted = Object.entries(model.info.outputs).flatMap(([key, field]) =>
         field.classifier ? [{ name: `${model.info.label} ${key}`, bins: field.classifier }] : [],
       );
-      if (model.scan) {
-        painted.push({ name: `${model.info.label} scan`, bins: classifierOf(model.info, model.scan.bands) });
+      for (const { bands } of model.scan?.outputs ?? []) {
+        if (bands) {
+          painted.push({ name: `${model.info.label} scan ${bands.key}`, bins: classifierOf(model.info, bands) });
+        }
       }
       for (const { name, bins } of painted) {
         expect(bandColors(bins), name).toHaveLength(bins.labels.length);
       }
     }
+  });
+});
+
+describe("bandColorWithoutClassifier", () => {
+  it("is the interface's slate-200, a neutral grey that is none of the colour families' colours", () => {
+    // ADR-0002 decision 94, rule 2 as revised on 2026-11-27.
+    expect(bandColorWithoutClassifier).toBe("#e2e8f0");
+    const familyColors = Object.values(colorFamilies).flatMap((family) => Object.values(family).flat());
+    expect(familyColors).not.toContain(bandColorWithoutClassifier);
   });
 });
 
@@ -130,6 +169,21 @@ describe("foregroundOn", () => {
     for (const fill of ["#f7f7f7", "#fddbc7", "#fecc5c", "#f03b20"]) {
       expect(foregroundOn(fill), fill).toBe(palette.foreground);
     }
+  });
+
+  it("gives each of the Discomfort Index's six badges a foreground of at least 4.5:1 on its fill", () => {
+    // WCAG 2's contrast ratios, the foreground's against white's: 13.09 : 1.36, 9.94 : 1.80, 7.70 : 2.32,
+    // 5.32 : 3.35, then 3.77 : 4.74 and 2.46 : 7.25.
+    const fills = ["#fed976", "#feb24c", "#fd8d3c", "#fc4e2a", "#e31a1c", "#b10026"];
+    expect(bandColors(discomfortCondition)).toEqual(fills);
+    expect(fills.map(foregroundOn)).toEqual([
+      palette.foreground,
+      palette.foreground,
+      palette.foreground,
+      palette.foreground,
+      "#ffffff",
+      "#ffffff",
+    ]);
   });
 
   it("picks white for a dark fill", () => {

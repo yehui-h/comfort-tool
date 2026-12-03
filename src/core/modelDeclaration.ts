@@ -17,25 +17,54 @@ export type LibraryInputs = { readonly [K in keyof typeof quantities]: number };
 /**
  * An option: an input a model takes beside its quantities that is not a
  * number: a switch (yes or no, `airspeed_control`) or a choice among named
- * values (GLOSSARY.md **Option**). It has no unit, no bound and is never on an
- * axis. Declared in the model's own file and referred to by identity, as a
- * `Quantity` is (ADR-0002 decision 36). `key` is what the share link will
- * carry, `label` what the panel shows, `default` what a slot starts from.
- * Switches only so far; a field telling a switch from a choice waits for the
- * first choice.
+ * values (`posture`) (GLOSSARY.md **Option**). It has no unit, no bound and is
+ * never on an axis. Declared in the model's own file and referred to by
+ * identity, as a `Quantity` is (ADR-0002 decision 36). `key` is the library's
+ * input and what the share link carries, `label` what the panel shows,
+ * `default` what a slot starts from.
  */
-export interface OptionSpec {
+export type OptionSpec = SwitchOption | ChoiceOption;
+
+/** An option on or off: a switch on the panel (ADR-0002 decision 76, rule 1). */
+export interface SwitchOption {
+  readonly kind: "switch";
   readonly key: string;
   readonly label: string;
   readonly default: boolean;
 }
 
 /**
- * How a declaration reads its slot's options: the boolean for the option
- * asked, so it lands in the library's inputs where the compiler checks it
- * (ADR-0002 decision 36).
+ * An option that takes one of the named values the model info's `allowed`
+ * list gives its `key`, or, for an input the info gives no such list, the
+ * keys of the library object it names in `values`; read by
+ * {@link choiceValuesOf} and written nowhere in the app: a button on the
+ * panel that opens the value list (ADR-0002 decision 76, rule 1, decision 93,
+ * rule 10, and decision 94, rule 8). `Value` is the
+ * library's union of those values, so the default declared in the model file,
+ * and the value `run` reads, type-check against it.
  */
-export type OptionsReader = (option: OptionSpec) => boolean;
+export interface ChoiceOption<Value extends string = string> {
+  readonly kind: "choice";
+  readonly key: string;
+  readonly label: string;
+  readonly default: Value;
+  /**
+   * The library object whose keys are the values: `sport`'s `Sports`. The
+   * slot holds the key, and `run` hands the library the object's entry under
+   * it. Absent for a choice the info's `allowed` list gives.
+   */
+  readonly values?: Readonly<Record<Value, unknown>>;
+}
+
+/** What a slot holds for an option: a switch's boolean or a choice's value. */
+export type OptionValue = OptionSpec["default"];
+
+/**
+ * How a declaration reads its slot's options: the value for the option asked,
+ * typed as the option's default is, so it lands in the library's inputs where
+ * the compiler checks it (ADR-0002 decision 36).
+ */
+export type OptionsReader = <Option extends OptionSpec>(option: Option) => Option["default"];
 
 /** A quantity a declaration lists, with the SI value a slot starts from. */
 export interface DeclaredQuantity {
@@ -49,7 +78,7 @@ export interface DeclaredQuantity {
   readonly calculators?: readonly Calculator[];
 }
 
-/** An option a declaration lists: its switch stands at this place among the rows. */
+/** An option a declaration lists: its switch or select stands at this place among the rows. */
 export interface DeclaredOption {
   readonly option: OptionSpec;
 }
@@ -82,26 +111,19 @@ export interface ChartAxes {
 }
 
 /**
- * One exact Comfort zone a model supplies instead of the scanned grid, as
- * the model's geometry gives it: its two limit lines, open, not a polygon
- * (ADR-0002 decision 62). The builder closes the region between them.
+ * One Comfort zone of an adaptive chart, as three of the model's outputs
+ * (ADR-0002 decision 95 rule 6): the zone is where `run` answers `output`
+ * true, between the two limits `run` gives as `lower` and `upper`.
+ * `core/charts/adaptiveZones.ts` traces it from those runs; `output`'s label
+ * names it in the legend.
  */
-export interface ZoneLimits {
-  readonly label: string;
-  /** The lower limit line, in SI along the chart's axes, in ascending x. */
-  readonly lower: readonly { readonly x: number; readonly y: number }[];
-  /**
-   * The upper limit line, in SI along the chart's axes, from the lowest x to
-   * the highest, not always ascending between: it may run back, and up an end
-   * of the x range.
-   */
-  readonly upper: readonly { readonly x: number; readonly y: number }[];
-}
-
-/** What a `limits` source is given: the library's inputs resolved from the slot, in SI, read as `run` reads them, and the x axis range being drawn. */
-export interface ZoneRequest {
-  readonly inputs: LibraryInputs;
-  readonly xRange: Range;
+export interface AdaptiveComfortZone {
+  /** The yes-or-no output the zone is the region of. */
+  readonly output: Quantity;
+  /** The output that is the zone's lower limit, on the chart's y axis. */
+  readonly lower: Quantity;
+  /** The output that is the zone's upper limit, on the chart's y axis. */
+  readonly upper: Quantity;
 }
 
 /**
@@ -118,14 +140,15 @@ export interface ComfortZone {
 }
 
 /**
- * What the model scans, declared once for every chart that scans it
- * (ADR-0002 decision 61): the dynamic chart and the psychrometric chart both
- * scan {@link output}; on Explore both paint the Band list copied from the
- * classifier of {@link bands}, on Standard both draw {@link comfortZones}
- * (decision 58). Each field is named for the GLOSSARY.md term it holds, or,
- * for {@link bands}, the term it gives, not for the page that paints it.
+ * One output a scan declares (ADR-0002 decision 94, rule 1), named for the
+ * GLOSSARY.md term it holds or, for `bands`, the term it gives: the numeric
+ * output and exactly one of the classified output that cuts it and a default
+ * Edge, which the type holds.
  */
-export interface DeclaredScan {
+export type ScanOutput = ScanOutputWithClassifier | ScanOutputWithoutClassifier;
+
+/** A {@link ScanOutput} with a Classifier. */
+export interface ScanOutputWithClassifier {
   /**
    * The numeric output a scan keeps at each grid cell, so a boundary lands
    * where the value really crosses an Edge or a limit (ADR-0002 decisions 27
@@ -138,29 +161,68 @@ export interface DeclaredScan {
    * `pmv`, `stress_category` for `hi`. The classifier is read off the model
    * info by {@link classifierOf}, which throws for an
    * output the info does not classify (ADR-0002 decision 90 rule 5), so a
-   * declaration imports no classifier. The model's default Band list is a
+   * declaration imports no classifier. The output's default Band list is a
    * copy of it (`core/bands.ts`), and the library's own `classifyFromBins`
    * against that list answers Explore's hover readout, so the app holds no
    * Edge, no label and no inclusivity rule of its own.
    */
   readonly bands: Quantity;
-  /**
-   * The Comfort zones Standard draws on {@link output}, nested, one per
-   * limit: one for a standard with one interval, one per category for a
-   * category standard. `core/comfortZones` builds |PMV| limits
-   * ({@link ComfortZone}), so a model declaring them scans `pmv`. Absent for
-   * a model whose standard draws no limit on it. A model declaring the
-   * psychrometric chart has them, which a registry-wide test holds
-   * (`core/modelDeclaration.test.ts`).
-   */
-  readonly comfortZones?: readonly [ComfortZone, ...ComfortZone[]];
+  readonly defaultEdge?: never;
 }
+
+/** A {@link ScanOutput} without a Classifier. */
+export interface ScanOutputWithoutClassifier {
+  /** As {@link ScanOutputWithClassifier.output}. */
+  readonly output: Quantity;
+  readonly bands?: never;
+  /**
+   * The Edge, in the output's SI unit, of the one band the output's Band list
+   * starts on, painted below it and nothing above (ADR-0002 decision 94, rule
+   * 2; `core/bands.ts`'s `bandListUpTo`). The model file chooses it and says
+   * where it comes from, and a registry-wide test holds it inside the output's
+   * range over the model's declared axes at its default Slot
+   * (`core/modelDeclarationRun.test.ts`), so the band is on the chart.
+   */
+  readonly defaultEdge: number;
+}
+
+/**
+ * What the model scans, declared once for every chart that scans it
+ * (ADR-0002 decision 61): the outputs Explore may paint, at least one, and
+ * the Comfort zones Standard draws (decision 58). Both the dynamic chart and
+ * the psychrometric chart scan the one Explore paints; the first is the one a
+ * model starts on, the one Standard scans, and the one the Comfort zones are
+ * cut from (decision 94, rule 1).
+ *
+ * A scan whose first output has no Classifier declares no Comfort
+ * zone, which the type holds, and so no psychrometric chart, which the
+ * registry-wide test that holds zones under that chart holds
+ * (`core/modelDeclaration.test.ts`).
+ */
+export type DeclaredScan =
+  | {
+      readonly outputs: readonly [ScanOutputWithClassifier, ...ScanOutput[]];
+      /**
+       * The Comfort zones Standard draws on the first output, nested, one per
+       * limit: one for a standard with one interval, one per category for a
+       * category standard. `core/comfortZones` builds |PMV| limits
+       * ({@link ComfortZone}), so a model declaring them scans `pmv` first.
+       * Absent for a model whose standard draws no limit on it. A model
+       * declaring the psychrometric chart has them, which a registry-wide test
+       * holds (`core/modelDeclaration.test.ts`).
+       */
+      readonly comfortZones?: readonly [ComfortZone, ...ComfortZone[]];
+    }
+  | {
+      readonly outputs: readonly [ScanOutputWithoutClassifier, ...ScanOutput[]];
+      readonly comfortZones?: never;
+    };
 
 /**
  * A chart a model offers (ADR §4.4): one member per chart type (ADR-0002
  * decision 62). The psychrometric chart's axes are fixed by the temperature
  * entry mode, the dynamic chart starts on axes the user may change, and the
- * adaptive chart is drawn from its model's geometry on axes it declares. What
+ * adaptive chart traces the Comfort zones it declares on axes it declares. What
  * a chart scans is the model's {@link DeclaredScan}, so no chart names an
  * output or its Bands (decision 61).
  *
@@ -168,7 +230,7 @@ export interface DeclaredScan {
  * the compiler, and an object literal checked against a union has only the
  * keys no member knows reported as excess. So each member marks the others'
  * fields `never`: without that the compiler would take a psychrometric chart
- * with axes, or a dynamic chart with an invented `limits`.
+ * with axes, or a dynamic chart with the adaptive chart's `comfortZones`.
  */
 export type DeclaredChart =
   | {
@@ -179,13 +241,13 @@ export type DeclaredChart =
        */
       readonly type: typeof chartType.psychrometric;
       readonly axes?: never;
-      readonly limits?: never;
+      readonly comfortZones?: never;
     }
   | {
       readonly type: typeof chartType.dynamic;
       /** Default axes; the user may pick any entered quantity that has an axis range ({@link axisRangeFor}). */
       readonly axes: ChartAxes;
-      readonly limits?: never;
+      readonly comfortZones?: never;
     }
   | {
       readonly type: typeof chartType.adaptive;
@@ -198,13 +260,12 @@ export type DeclaredChart =
        */
       readonly axes: ChartAxes;
       /**
-       * Each exact Comfort zone's two limit lines, for a model whose geometry
-       * is traced rather than scanned — Adaptive's acceptability zones. No
-       * grid is run at all, because the lines are the answer rather than an
-       * approximation of it (ADR §4.4). The zones are nested and returned
-       * largest first, the order the chart draws them in.
+       * The Comfort zones, as data (ADR-0002 decision 95 rule 6), nested and
+       * listed largest first, the order the chart draws them in. No grid is
+       * run: `core/charts/adaptiveZones.ts` traces each from a few runs of
+       * the model, so a zone narrower than a grid cell is still drawn.
        */
-      readonly limits: (request: ZoneRequest) => readonly ZoneLimits[];
+      readonly comfortZones: readonly AdaptiveComfortZone[];
     };
 
 /** The psychrometric member of {@link DeclaredChart}. */
@@ -217,7 +278,7 @@ export type DeclaredAdaptiveChart = Extract<DeclaredChart, { type: typeof chartT
 /** What every registered model declares, whatever it scans: {@link ModelDeclaration} adds the scan and the charts. */
 interface CommonDeclaration {
   /**
-   * The library's own `_INFO` object: name, label, description, inputs,
+   * The library's own `_INFO` object: name, label, standards, inputs,
    * outputs, derived quantities, applicability bounds and classifiers. Its
    * `name` is the library's function name and the model's one name (ADR-0002
    * decision 30): the share link will carry it as written, the route spells
@@ -273,7 +334,7 @@ interface CommonDeclaration {
   readonly run: (inputs: LibraryInputs, options: OptionsReader) => ModelOutputs;
   /**
    * The panel's list, in panel order: each quantity with its SI default, and
-   * each option where its switch stands among the rows (ADR-0002 decision
+   * each option where its control stands among the rows (ADR-0002 decision
    * 36 as revised 2026-10-12). Read through {@link declaredQuantitiesOf} and
    * {@link optionsOf}.
    */
@@ -377,6 +438,30 @@ export function classifierOf(info: ModelInfo, output: Quantity): ClassifierBins 
   return classifier;
 }
 
+/**
+ * The entry `model`'s scan lists for `output`: a reader naming an output the
+ * scan does not list, or a model that scans nothing, is a bug, so this throws,
+ * naming the model and the output.
+ */
+export function scanOutputOf(model: ModelDeclaration, output: Quantity): ScanOutput {
+  const outputs: readonly ScanOutput[] = model.scan?.outputs ?? [];
+  const declared = outputs.find((scanned) => scanned.output === output);
+  if (!declared) {
+    throw new Error(`${model.info.label} lists no scan output ${output.label}`);
+  }
+  return declared;
+}
+
+/** The outputs `model`'s scan lists, in its order; none for a model that scans nothing. */
+export function scanOutputsOf(model: ModelDeclaration): readonly Quantity[] {
+  return (model.scan?.outputs ?? []).map(({ output }) => output);
+}
+
+/** The first output `model`'s scan lists, which the Standard page paints; `null` for a model that scans nothing. */
+export function firstScanOutputOf(model: ModelDeclaration): Quantity | null {
+  return model.scan?.outputs[0].output ?? null;
+}
+
 /** What `model` scans, for a scanned chart already being drawn: a model without a scan is a declaration bug. */
 export function requireScan(model: ModelDeclaration): DeclaredScan {
   if (!model.scan) {
@@ -399,6 +484,39 @@ export function optionsOf(model: ModelDeclaration): OptionSpec[] {
 }
 
 /**
+ * The values `option` may take: the `allowed` list `model`'s info gives its
+ * key, in the library's order, else the keys of the library object it names,
+ * in the object's order (ADR-0002 decision 93, rule 10, and decision 94, rule
+ * 8). A choice with neither is a declaration bug, so this throws, naming the
+ * model and the option.
+ */
+export function choiceValuesOf(model: ModelDeclaration, option: ChoiceOption): readonly string[] {
+  const input = model.info.inputs[option.key];
+  if (input?.kind === "choice") {
+    return input.allowed;
+  }
+  if (option.values) {
+    return Object.keys(option.values);
+  }
+  throw new Error(`${model.info.label} gives its input ${option.label} no choice`);
+}
+
+/**
+ * The text a choice shows for `value`, one of `option`'s values: a library
+ * object's key read as words, its underscores spaces and its first letter
+ * alone capital (`AUSTRALIAN_FOOTBALL` reads "Australian football"), so the
+ * app holds no list of names; a value of the info's `allowed` list as the
+ * library spells it (ADR-0002 decision 94, rule 8).
+ */
+export function choiceLabelOf(option: ChoiceOption, value: string): string {
+  if (!option.values) {
+    return value;
+  }
+  const words = value.toLowerCase().split("_").join(" ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/**
  * Entry groups are read from `inputs`, not declared (ADR §4.2, 2026-09-08):
  * a model has the humidity group when it takes `rh`, and the temperature
  * group when it takes every quantity the separate entry mode shows; a model
@@ -416,11 +534,14 @@ export function hasTemperatureGroup(model: ModelDeclaration): boolean {
 /**
  * Whether the model has the air-speed entry group: it takes `vr`, which the
  * person enters or the app derives as `v_relative(v, met)` from the entered
- * `v` (ADR-0002 decision 54). Read from whether `info.inputs` names it, each key
- * reconciled through `quantityFor` (decision 48).
+ * `v` (ADR-0002 decision 54), and `met`, which that derivation reads. Read
+ * from whether `info.inputs` names both, each key reconciled through
+ * `quantityFor` (decision 48). A model that takes `vr` and no `met`, the
+ * sports heat stress risk, has no group: its `vr` is entered as it is.
  */
 export function hasAirSpeedGroup(model: ModelDeclaration): boolean {
-  return Object.keys(model.info.inputs).some((key) => quantityFor(key) === quantities.vr);
+  const taken = Object.keys(model.info.inputs).map(quantityFor);
+  return taken.includes(quantities.vr) && taken.includes(quantities.met);
 }
 
 /**

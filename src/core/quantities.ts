@@ -38,6 +38,9 @@ export type QuantityKind =
   | "angle"
   | "irradiance"
   | "fraction"
+  | "duration"
+  | "mass"
+  | "riskLevel"
   | "label"
   | "flag";
 
@@ -50,14 +53,11 @@ export type QuantityKind =
 export const kindBounds: Readonly<Partial<Record<QuantityKind, Bound>>> = {
   percentage: { min: 0, max: 100 },
   // No speed is below 0, and the switch back to air speed entry can give one
-  // (ADR-0002 decision 54). A PMV model's info bounds `vr`, not an entered `v`,
-  // and this bound alone holds the entered `v` (decision 84's note of
-  // 2026-10-28, rule 2).
+  // (ADR-0002 decision 54). A PMV model holds an entered `v` to its `vr` row
+  // (decision 93, rule 1); this bound is the only one an entered `v` has under
+  // a model whose info gives `v` no row. The clothing insulation's kind has no
+  // bound (decision 93, rule 1).
   airSpeed: { min: 0 },
-  // No garment insulates below 0. A PMV model's info bounds the dynamic
-  // clothing insulation it is given, not an entered `clo`, which this bound
-  // alone holds, as the air speed's holds an entered `v`.
-  clothingInsulation: { min: 0 },
   // Neither the library nor pythermalcomfort bounds `p_atm`; this is the
   // deployed tool's bound, one for every model (ADR-0002 decision 49).
   atmosphericPressure: { min: 30000, max: 110000 },
@@ -116,10 +116,49 @@ export const quantities = {
   tsv: { key: "tsv", kind: "label", label: "Thermal sensation" },
   category: { key: "category", kind: "label", label: "Category" },
   hi: { key: "hi", kind: "temperature", label: "Heat index" },
-  utci: { key: "utci", kind: "temperature", label: "Universal Thermal Climate Index" },
+  utci: { key: "utci", kind: "temperature", label: "UTCI" },
   // UTCI's `derived` key: the library bounds `tr` by its difference from `tdb`.
   "tr - tdb": { key: "tr - tdb", kind: "temperatureDifference", label: "Mean radiant minus dry-bulb air temperature" },
+  // UTCI's other `derived` key, the vapour pressure it bounds in kPa: a row of
+  // its own, so its Violation prints the library's kPa unconverted (ADR-0002
+  // decision 93 rule 11).
+  "pa (kPa)": { key: "pa (kPa)", kind: "pressure", label: "Water vapour partial pressure" },
   stress_category: { key: "stress_category", kind: "label", label: "Thermal stress category" },
+  // DISCOMFORT_INDEX_INFO's two outputs: the index, an effective temperature
+  // in °C, and the condition its Classifier's six bands put it in.
+  di: { key: "di", kind: "temperature", label: "Discomfort Index" },
+  discomfort_condition: { key: "discomfort_condition", kind: "label", label: "Discomfort condition" },
+  // HUMIDEX_INFO's two outputs: the humidex, in °C, and the discomfort its
+  // Classifier's six bands put it in.
+  humidex: { key: "humidex", kind: "temperature", label: "Humidex" },
+  discomfort: { key: "discomfort", kind: "label", label: "Discomfort" },
+  // PHS_INFO's outputs the Result table shows: the three maximum allowable
+  // exposure times of ISO 7933, in the library's minutes, the rectal
+  // temperature at the end of the exposure, and the sweat the whole person
+  // loses over it, in the library's grams. Its other outputs have no row.
+  d_lim_t_re: { key: "d_lim_t_re", kind: "duration", label: "Exposure limit for rectal temperature" },
+  d_lim_loss_50: { key: "d_lim_loss_50", kind: "duration", label: "Exposure limit for water loss, 50% of population" },
+  d_lim_loss_95: { key: "d_lim_loss_95", kind: "duration", label: "Exposure limit for water loss, 95% of population" },
+  t_re: { key: "t_re", kind: "temperature", label: "Rectal temperature" },
+  // PHS_INFO's core and skin temperatures at the end of the exposure: outputs
+  // its scan lists for Explore to paint, with no row in its Result table.
+  t_cr: { key: "t_cr", kind: "temperature", label: "Core temperature" },
+  t_sk: { key: "t_sk", kind: "temperature", label: "Skin temperature" },
+  sweat_loss_g: { key: "sweat_loss_g", kind: "mass", label: "Sweat loss" },
+  // PHS_INFO's derived vapour pressure, bounded in kPa: a row of its own, as
+  // UTCI's "pa (kPa)" is, so its Violation prints the library's kPa
+  // unconverted (ADR-0002 decision 93 rule 11). PHS's derived `met`, in W/m²,
+  // is the metabolic rate's row and prints the same way.
+  p_a: { key: "p_a", kind: "pressure", label: "Water vapour partial pressure" },
+  // SPORTS_HEAT_STRESS_RISK_INFO's outputs: the risk level, 1.0 to 4.9 with
+  // no unit, the three dry-bulb temperatures at which the risk turns medium,
+  // high and extreme, and the recommendation its classifier cuts the level
+  // into. The labels follow the library's docstring.
+  risk_level_interpolated: { key: "risk_level_interpolated", kind: "riskLevel", label: "Risk level" },
+  t_medium: { key: "t_medium", kind: "temperature", label: "Threshold temperature for medium risk" },
+  t_high: { key: "t_high", kind: "temperature", label: "Threshold temperature for high risk" },
+  t_extreme: { key: "t_extreme", kind: "temperature", label: "Threshold temperature for extreme risk" },
+  recommendation: { key: "recommendation", kind: "label", label: "Recommendation" },
   t_running_mean: { key: "t_running_mean", kind: "temperature", label: "Prevailing mean outdoor temperature" },
   tmp_cmf: { key: "tmp_cmf", kind: "temperature", label: "Comfort temperature" },
   tmp_cmf_80_low: { key: "tmp_cmf_80_low", kind: "temperature", label: "80% acceptability lower limit" },
@@ -128,6 +167,16 @@ export const quantities = {
   tmp_cmf_90_up: { key: "tmp_cmf_90_up", kind: "temperature", label: "90% acceptability upper limit" },
   acceptability_80: { key: "acceptability_80", kind: "flag", label: "80% acceptability" },
   acceptability_90: { key: "acceptability_90", kind: "flag", label: "90% acceptability" },
+  // EN 16798-1:2019's categories, as the standard and `adaptive_en` name them.
+  tmp_cmf_cat_i_low: { key: "tmp_cmf_cat_i_low", kind: "temperature", label: "Category I lower limit" },
+  tmp_cmf_cat_i_up: { key: "tmp_cmf_cat_i_up", kind: "temperature", label: "Category I upper limit" },
+  tmp_cmf_cat_ii_low: { key: "tmp_cmf_cat_ii_low", kind: "temperature", label: "Category II lower limit" },
+  tmp_cmf_cat_ii_up: { key: "tmp_cmf_cat_ii_up", kind: "temperature", label: "Category II upper limit" },
+  tmp_cmf_cat_iii_low: { key: "tmp_cmf_cat_iii_low", kind: "temperature", label: "Category III lower limit" },
+  tmp_cmf_cat_iii_up: { key: "tmp_cmf_cat_iii_up", kind: "temperature", label: "Category III upper limit" },
+  acceptability_cat_i: { key: "acceptability_cat_i", kind: "flag", label: "Category I acceptability" },
+  acceptability_cat_ii: { key: "acceptability_cat_ii", kind: "flag", label: "Category II acceptability" },
+  acceptability_cat_iii: { key: "acceptability_cat_iii", kind: "flag", label: "Category III acceptability" },
   compliance: { key: "compliance", kind: "flag", label: "Compliance" },
   // The input calculators' quantities, named by `CLO_TOUT_INFO` and
   // `SOLAR_GAIN_INFO` (ADR-0002 decision 75). The labels are the deployed

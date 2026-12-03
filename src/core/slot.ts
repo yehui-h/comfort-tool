@@ -8,8 +8,7 @@
  * cutting it to bounds `core/modelSwitch.ts`'s; both depend on this module,
  * and this module on neither.
  */
-import { operative_tmp, v_relative } from "jsthermalcomfort";
-import { v_relative_inverse } from "$lib/temporary-library/v_relative_inverse";
+import { operative_tmp, v_relative, v_relative_inverse } from "jsthermalcomfort";
 import type { ClothingCorrectionInputs } from "./clothingCorrection";
 import {
   airSpeedMode,
@@ -36,6 +35,7 @@ import {
   type DeclaredQuantity,
   type ModelDeclaration,
   type OptionSpec,
+  type OptionValue,
 } from "./modelDeclaration";
 import { quantities, type Quantity } from "./quantities";
 import { isAshraeStandard } from "./standard";
@@ -52,7 +52,7 @@ export interface Slot {
   readonly airSpeed: { readonly mode: AirSpeedMode };
   readonly clothing: { readonly mode: ClothingMode };
   /** Every option any model put here, by identity: a superset bag like `values` (ADR-0002 decision 36). */
-  readonly options: ReadonlyMap<OptionSpec, boolean>;
+  readonly options: ReadonlyMap<OptionSpec, OptionValue>;
 }
 
 const q = quantities;
@@ -123,12 +123,10 @@ export interface ValueEntryGroup {
 
 /**
  * What an activity-adjusted group tells the pre-call gate and the violation
- * rows (ADR-0002 decision 84's note of 2026-10-28, rule 2, and decision 54's
- * note of that day): the model's info bounds the quantity the model takes, so
- * an entry of the corrected mode is held to that row as it is, an entry of the
- * other mode to its kind's bound alone, and a run that breaks the row is
- * reported on the entry. `core/applicability.ts` reads it, by one rule for
- * every such group.
+ * rows (ADR-0002 decision 93, rule 1): the model's info bounds the quantity
+ * the model takes, so an entry of either mode is held to that row
+ * unconverted, and a run that breaks the row is reported on the entry.
+ * `core/applicability.ts` reads it, by one rule for every such group.
  */
 export interface EntryCorrection {
   /** The quantity the model's info names what the model is given by, and so bounds. */
@@ -171,13 +169,21 @@ export const valueEntryGroups: readonly ValueEntryGroup[] = (
  * becomes `operative_tmp` under operative entry, and `operative_tmp` becomes
  * `tdb` again under separate entry; a remembered `v` becomes `vr` under
  * relative air speed entry, and back, as `clo` and `clo_dynamic` under dynamic
- * clothing entry. A quantity of no group, or of its group's
- * mode in `modes`, is returned untouched.
+ * clothing entry. A quantity of no group, or of its group's mode in `modes`,
+ * is returned untouched.
+ *
+ * Of a group `model` does not have, only the quantities of the default mode,
+ * the one a declaration writes its inputs in, are re-pointed: Adaptive's `v`
+ * is held as `vr` by a slot in relative air speed entry. A quantity only
+ * another mode enters is then the model's own input and is returned
+ * untouched: the sports heat stress risk, which takes `vr` and no `met`, so
+ * has no air-speed group, holds its `vr` as `vr`.
  */
-export function underEntryModes(quantity: Quantity, modes: ValueEntryModes): Quantity {
+export function underEntryModes(quantity: Quantity, modes: ValueEntryModes, model: ModelDeclaration): Quantity {
   for (const group of valueEntryGroups) {
     const mode = group.modeOf(modes);
-    if (!mode.panel.includes(quantity) && group.modes.some((other) => other.panel.includes(quantity))) {
+    const repointed = group.appliesTo(model) ? group.modes : [group.modeOf(defaultEntryModes)];
+    if (!mode.panel.includes(quantity) && repointed.some((other) => other.panel.includes(quantity))) {
       return mode.axis;
     }
   }
@@ -220,6 +226,9 @@ export function relativeHumidityOf(slot: Slot, atmosphericPressure: number): num
   return mode.toRelativeHumidity(value, dryBulbTemperatureOf(slot), atmosphericPressure);
 }
 
+/** The quantities some air-speed entry mode enters: `v` and `vr`. */
+const airSpeedQuantities = Object.values(airSpeedMode).flatMap((mode): readonly Quantity[] => mode.panel);
+
 /**
  * The slot's operative temperature: the entry itself under operative entry,
  * else the library's `operative_tmp(tdb, tr, v, method)`, by its ASHRAE
@@ -227,7 +236,10 @@ export function relativeHumidityOf(slot: Slot, atmosphericPressure: number): num
  * library's default, for any other model or one with no standard.
  * The air speed it weighs by is the slot's air-speed entry: the relative air
  * speed under relative air speed entry, the one air speed the slot then holds,
- * as the library's own ASHRAE 55 check weighs by the `vr` it is given.
+ * as the library's own ASHRAE 55 check weighs by the `vr` it is given; and
+ * the `vr` a model without the air-speed group declares, whatever air speed
+ * the slot keeps from another model ({@link underEntryModes}). A model that
+ * takes no air speed is a declaration bug, so this throws, naming the model.
  * How the adaptive chart, drawn on an operative axis in every entry mode,
  * marks a slot in separate entry (ADR-0002 decisions 37 and 62), and the
  * value the switch into operative entry stores ({@link withTemperatureMode},
@@ -244,7 +256,11 @@ export function operativeTemperatureOf(slot: Slot, model: ModelDeclaration): num
   }
   const standard = standardOf(model);
   const method = standard !== undefined && isAshraeStandard(standard) ? "ashrae" : "ISO";
-  const airSpeed = requireValue(slot.values, slot.airSpeed.mode.axis);
+  const declared = declaredQuantitiesOf(model).find((input) => airSpeedQuantities.includes(input.quantity))?.quantity;
+  if (!declared) {
+    throw new Error(`${model.info.label} takes no air speed to weigh its operative temperature by`);
+  }
+  const airSpeed = requireValue(slot.values, underEntryModes(declared, slot, model));
   return operative_tmp(requireValue(slot.values, q.tdb), requireValue(slot.values, q.tr), airSpeed, method);
 }
 
@@ -315,7 +331,7 @@ function airSpeedGiving(vr: number, slot: Slot): number {
 /**
  * The clothing insulation `model`'s rule corrects to `dynamic` at the slot's
  * own values ({@link correctionInputsOf}), by the rule's inverse in the
- * temporary library, what the switch back to clothing insulation entry
+ * library, what the switch back to clothing insulation entry
  * stores ({@link withClothingMode}). The number itself for a model without a
  * rule.
  */
@@ -336,7 +352,7 @@ export function expandOperative(values: Map<Quantity, number>): void {
 
 /**
  * A row of the input panel: a quantity the person enters, with the input
- * calculators it offers, or an option's switch, standing where its
+ * calculators it offers, or an option's switch or select, standing where its
  * declaration lists it (ADR-0002 decisions 36 and 75).
  */
 export type PanelRow = Required<Pick<DeclaredQuantity, "quantity" | "calculators">> | DeclaredOption;
@@ -536,8 +552,8 @@ export function withSlotOffset(slot: Slot, model: ModelDeclaration, position: nu
   return changedSlot(slot, { values });
 }
 
-/** The same slot with `option` set to `value`: how the person ticks an option. */
-export function withOption(slot: Slot, option: OptionSpec, value: boolean): Slot {
+/** The same slot with `option` set to `value`: how the person ticks a switch or picks a choice's value. */
+export function withOption<Option extends OptionSpec>(slot: Slot, option: Option, value: Option["default"]): Slot {
   const options = new Map(slot.options);
   options.set(option, value);
   return changedSlot(slot, { options });
@@ -577,7 +593,7 @@ export function withTemperatureMode(slot: Slot, mode: TemperatureMode, model: Mo
  * The same slot with its air speed re-expressed under `mode`. Into relative
  * air speed entry it stores {@link relativeAirSpeedOf}'s answer, the relative
  * air speed the model was given at the slot's own air speed and metabolic
- * rate; back into air speed entry, the temporary library's
+ * rate; back into air speed entry, the library's
  * `v_relative_inverse`, the air speed that gives that relative air speed at
  * the slot's metabolic rate (ADR-0002 decision 54 as revised). Exact both ways to `v_relative`'s
  * rounding of 0.001: the model is given the same relative air speed before and
@@ -611,7 +627,7 @@ export function withAirSpeedMode(slot: Slot, mode: AirSpeedMode): Slot {
  * dynamic clothing insulation `model` was given at the slot's own values, by
  * its standard's rule; back into clothing insulation entry, the clothing
  * insulation that rule corrects to the entry, by the rule's inverse in the
- * temporary library (`clo_dynamic_ashrae_inverse`,
+ * library (`clo_dynamic_ashrae_inverse`,
  * `clo_dynamic_iso_vr_inverse`), which searches the rule itself: ISO 7730's has no closed inverse, and the
  * app writes neither standard's formula (ADR-0002 decision 54 as revised a
  * third time). So `model` is given the same dynamic clothing insulation
@@ -689,7 +705,7 @@ function holdsEntry(slot: Slot, quantity: Quantity): boolean {
  * values, so a reader of the values leaves it out.
  */
 export function declaredQuantitiesUnderEntryModes(model: ModelDeclaration, modes: ValueEntryModes): { input: DeclaredQuantity; held: Quantity }[] {
-  return declaredQuantitiesOf(model).map((input) => ({ input, held: underEntryModes(input.quantity, modes) }));
+  return declaredQuantitiesOf(model).map((input) => ({ input, held: underEntryModes(input.quantity, modes, model) }));
 }
 
 /**

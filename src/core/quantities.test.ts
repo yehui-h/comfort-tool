@@ -1,18 +1,50 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import * as jsthermalcomfort from "jsthermalcomfort";
 import {
   ADAPTIVE_ASHRAE_INFO,
+  ADAPTIVE_EN_INFO,
   CLO_TOUT_INFO,
+  DISCOMFORT_INDEX_INFO,
   HEAT_INDEX_ROTHFUSZ_INFO,
+  PHS_INFO,
   PMV_PPD_ASHRAE_INFO,
   SOLAR_GAIN_INFO,
+  SPORTS_HEAT_STRESS_RISK_INFO,
   UTCI_INFO,
 } from "jsthermalcomfort";
 import type { ModelInfo } from "jsthermalcomfort";
 import { registeredModels } from "$lib/models";
+import type { ModelDeclaration } from "./modelDeclaration";
+import { runOn } from "./modelRun";
 import { DEFAULT_ATMOSPHERIC_PRESSURE, kindBounds, quantities, quantityFor } from "./quantities";
+import { defaultSlot } from "./slot";
 import { displayUnitFor } from "./units";
 import { unitSystem } from "./unitSystem";
+
+/** The arguments of the last call of each library function, by export name. */
+const lastCalls = vi.hoisted(() => new Map<string, readonly unknown[]>());
+
+// Every function the package exports, wrapped to record its arguments and
+// otherwise unchanged, as `modelDeclarationCall.test.ts` wraps them: a
+// declaration's `run` calls the wrapper, which tells which inputs it passes.
+vi.mock("jsthermalcomfort", async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  return Object.fromEntries(
+    Object.entries(actual).map(([name, value]) => {
+      if (typeof value !== "function") {
+        return [name, value];
+      }
+      const original = value as (...args: unknown[]) => unknown;
+      return [
+        name,
+        (...args: unknown[]) => {
+          lastCalls.set(name, args);
+          return original(...args);
+        },
+      ];
+    }),
+  );
+});
 
 /**
  * Quantities no `_INFO` key names. An entry mode or a derivation names the
@@ -40,11 +72,31 @@ const calculatorKeysWithoutRow = new Set(["floor_reflectance", "clo_tout"]);
 
 const tableKeys = Object.keys(quantities);
 
+/**
+ * The keys a registered model names a quantity by: the numeric inputs its
+ * `run` passes the library at the model's defaults, the outputs its file
+ * names (table and scan) and its info's derived checks. An input left to the
+ * library's default needs no row (ADR-0002 decision 93 rule 12): PHS's
+ * `weight` or `duration`, never passed, never reaches the app.
+ */
+function modelKeysOf(model: ModelDeclaration): string[] {
+  lastCalls.delete(model.info.name);
+  runOn(defaultSlot(model), model, DEFAULT_ATMOSPHERIC_PRESSURE);
+  const passed = lastCalls.get(model.info.name)?.[0];
+  if (typeof passed !== "object" || passed === null) {
+    throw new Error(`${model.info.name}'s run did not call the library function it is named after with an inputs object`);
+  }
+  const numericInputs = Object.keys(passed).filter((key) => model.info.inputs[key]?.kind === "numeric");
+  expect(numericInputs.length, model.info.name).toBeGreaterThan(0);
+  const outputs = [...model.table, ...(model.scan?.outputs ?? []).map(({ output }) => output)].map((quantity) => quantity.key);
+  return [...numericInputs, ...outputs, ...Object.keys(model.info.derived ?? {})];
+}
+
 describe("quantities table drift", () => {
-  it("direction 1: has a row for every input, output and derived key a registered model's or an input calculator's info names", () => {
+  it("direction 1: has a row for every key a registered model passes, names or derives, and every input, output and derived key an input calculator's info names", () => {
     for (const model of registeredModels) {
-      for (const key of infoKeysOf(model.info)) {
-        expect(tableKeys).toContain(key);
+      for (const key of modelKeysOf(model)) {
+        expect(tableKeys, model.info.name).toContain(key);
       }
     }
     for (const info of [SOLAR_GAIN_INFO, CLO_TOUT_INFO]) {
@@ -80,10 +132,78 @@ describe("quantities table drift", () => {
     expect(quantities.utci.kind).toBe("temperature");
   });
 
+  it("di and discomfort_condition are named by DISCOMFORT_INDEX_INFO, a temperature and a label", () => {
+    expect(infoKeysOf(DISCOMFORT_INDEX_INFO)).toEqual(expect.arrayContaining(["di", "discomfort_condition"]));
+    expect([quantities.di.key, quantities.di.kind, quantities.di.label]).toEqual(["di", "temperature", "Discomfort Index"]);
+    expect([quantities.discomfort_condition.key, quantities.discomfort_condition.kind, quantities.discomfort_condition.label])
+      .toEqual(["discomfort_condition", "label", "Discomfort condition"]);
+  });
+
+  it("humidex and discomfort are named by HUMIDEX_INFO, a temperature and a label", () => {
+    expect(infoKeysOf(jsthermalcomfort.HUMIDEX_INFO)).toEqual(expect.arrayContaining(["humidex", "discomfort"]));
+    expect([quantityFor("humidex")?.key, quantityFor("humidex")?.kind, quantityFor("humidex")?.label]).toEqual([
+      "humidex",
+      "temperature",
+      "Humidex",
+    ]);
+    expect([quantityFor("discomfort")?.key, quantityFor("discomfort")?.kind, quantityFor("discomfort")?.label]).toEqual([
+      "discomfort",
+      "label",
+      "Discomfort",
+    ]);
+  });
+
   it("\"tr - tdb\" is named by UTCI_INFO's derived rows, a temperature difference", () => {
     expect(Object.keys(UTCI_INFO.derived)).toContain("tr - tdb");
     expect(quantities["tr - tdb"].key).toBe("tr - tdb");
     expect(quantities["tr - tdb"].kind).toBe("temperatureDifference");
+  });
+
+  it("\"pa (kPa)\" is named by UTCI_INFO's derived rows, a vapour pressure, labelled as pa is", () => {
+    expect(Object.keys(UTCI_INFO.derived)).toContain("pa (kPa)");
+    expect(quantityFor("pa (kPa)")?.key).toBe("pa (kPa)");
+    expect(quantityFor("pa (kPa)")?.kind).toBe("pressure");
+    expect(quantityFor("pa (kPa)")?.label).toBe("Water vapour partial pressure");
+  });
+
+  it("PHS's table and its derived p_a are named by PHS_INFO, each of its kind and label", () => {
+    const rows = {
+      d_lim_t_re: ["duration", "Exposure limit for rectal temperature"],
+      d_lim_loss_50: ["duration", "Exposure limit for water loss, 50% of population"],
+      d_lim_loss_95: ["duration", "Exposure limit for water loss, 95% of population"],
+      t_re: ["temperature", "Rectal temperature"],
+      sweat_loss_g: ["mass", "Sweat loss"],
+      p_a: ["pressure", "Water vapour partial pressure"],
+    };
+    expect([...Object.keys(PHS_INFO.outputs), ...Object.keys(PHS_INFO.derived)]).toEqual(expect.arrayContaining(Object.keys(rows)));
+    for (const [key, [kind, label]] of Object.entries(rows)) {
+      expect([quantityFor(key)?.key, quantityFor(key)?.kind, quantityFor(key)?.label], key).toEqual([key, kind, label]);
+    }
+  });
+
+  it("PHS's core and skin temperatures, which its scan lists, are named by PHS_INFO's outputs, each a temperature", () => {
+    expect(Object.keys(PHS_INFO.outputs)).toEqual(expect.arrayContaining(["t_cr", "t_sk"]));
+    expect([quantityFor("t_cr")?.key, quantityFor("t_cr")?.kind, quantityFor("t_cr")?.label]).toEqual(["t_cr", "temperature", "Core temperature"]);
+    expect([quantityFor("t_sk")?.key, quantityFor("t_sk")?.kind, quantityFor("t_sk")?.label]).toEqual(["t_sk", "temperature", "Skin temperature"]);
+  });
+
+  it("Sports heat stress risk's outputs are named by SPORTS_HEAT_STRESS_RISK_INFO, each of its kind and label", () => {
+    const rows = {
+      risk_level_interpolated: ["riskLevel", "Risk level"],
+      t_medium: ["temperature", "Threshold temperature for medium risk"],
+      t_high: ["temperature", "Threshold temperature for high risk"],
+      t_extreme: ["temperature", "Threshold temperature for extreme risk"],
+      recommendation: ["label", "Recommendation"],
+    };
+    expect(Object.keys(SPORTS_HEAT_STRESS_RISK_INFO.outputs)).toEqual(expect.arrayContaining(Object.keys(rows)));
+    for (const [key, [kind, label]] of Object.entries(rows)) {
+      expect([quantityFor(key)?.key, quantityFor(key)?.kind, quantityFor(key)?.label], key).toEqual([key, kind, label]);
+    }
+  });
+
+  it("PHS's derived met is the metabolic rate's row, its sentence in the library's W/m²", () => {
+    expect(PHS_INFO.derived.met.unit).toBe("W/m²");
+    expect(quantityFor("met")).toBe(quantities.met);
   });
 
   it("Adaptive's eight keys are named by ADAPTIVE_ASHRAE_INFO", () => {
@@ -99,6 +219,24 @@ describe("quantities table drift", () => {
     ];
     expect(tableKeys).toEqual(expect.arrayContaining(adaptiveKeys));
     expect(infoKeysOf(ADAPTIVE_ASHRAE_INFO)).toEqual(expect.arrayContaining(adaptiveKeys));
+  });
+
+  it("Adaptive (EN 16798-1)'s nine keys are named by ADAPTIVE_EN_INFO: six temperature limits and three flags, labelled by category", () => {
+    const rows = [
+      [quantities.tmp_cmf_cat_i_low, "tmp_cmf_cat_i_low", "temperature", "Category I lower limit"],
+      [quantities.tmp_cmf_cat_i_up, "tmp_cmf_cat_i_up", "temperature", "Category I upper limit"],
+      [quantities.tmp_cmf_cat_ii_low, "tmp_cmf_cat_ii_low", "temperature", "Category II lower limit"],
+      [quantities.tmp_cmf_cat_ii_up, "tmp_cmf_cat_ii_up", "temperature", "Category II upper limit"],
+      [quantities.tmp_cmf_cat_iii_low, "tmp_cmf_cat_iii_low", "temperature", "Category III lower limit"],
+      [quantities.tmp_cmf_cat_iii_up, "tmp_cmf_cat_iii_up", "temperature", "Category III upper limit"],
+      [quantities.acceptability_cat_i, "acceptability_cat_i", "flag", "Category I acceptability"],
+      [quantities.acceptability_cat_ii, "acceptability_cat_ii", "flag", "Category II acceptability"],
+      [quantities.acceptability_cat_iii, "acceptability_cat_iii", "flag", "Category III acceptability"],
+    ] as const;
+    for (const [quantity, key, kind, label] of rows) {
+      expect([quantity.key, quantity.kind, quantity.label]).toEqual([key, kind, label]);
+    }
+    expect(infoKeysOf(ADAPTIVE_EN_INFO)).toEqual(expect.arrayContaining(rows.map(([, key]) => key)));
   });
 
   it("compliance is named by PMV_PPD_ASHRAE_INFO", () => {

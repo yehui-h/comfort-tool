@@ -1,8 +1,15 @@
 import type { ModelDeclaration } from "$lib/core/modelDeclaration";
 import { adaptiveAshrae } from "./adaptiveAshrae";
+import { adaptiveEn } from "./adaptiveEn";
+import { discomfortIndex } from "./discomfortIndex";
 import { heatIndexRothfusz } from "./heatIndexRothfusz";
+import { heatIndexSchoen } from "./heatIndexSchoen";
+import { humidex } from "./humidex";
+import { phs } from "./phs";
 import { pmvPpdAshrae } from "./pmvPpdAshrae";
 import { pmvPpdIso } from "./pmvPpdIso";
+import { sportsHeatStressRisk } from "./sportsHeatStressRisk";
+import { utci } from "./utci";
 
 /**
  * The registry. Adding a model is one declaration file plus one line here.
@@ -11,4 +18,16 @@ import { pmvPpdIso } from "./pmvPpdIso";
  * then the models with no standard last. `defaultModel` reads the default from
  * this order.
  */
-export const registeredModels: readonly ModelDeclaration[] = [pmvPpdAshrae, adaptiveAshrae, pmvPpdIso, heatIndexRothfusz];
+export const registeredModels: readonly ModelDeclaration[] = [
+  pmvPpdAshrae,
+  adaptiveAshrae,
+  pmvPpdIso,
+  adaptiveEn,
+  phs,
+  sportsHeatStressRisk,
+  heatIndexRothfusz,
+  heatIndexSchoen,
+  utci,
+  discomfortIndex,
+  humidex,
+];

@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { classifyFromBins } from "jsthermalcomfort";
-import { bandListOf, moveEdge, setColor, setLabel, type BandList } from "$lib/core/bands";
+import { bandListOf, moveEdge, removeEdge, setColor, setLabel, type BandList } from "$lib/core/bands";
 import { chartColors } from "$lib/core/bandPalette";
 import { enteredSlotFor } from "$lib/core/declarationTestSlots";
 import { classifierOf, dynamicChartOf, type AxisRange, type DeclaredDynamicChart, type ModelDeclaration } from "$lib/core/modelDeclaration";
@@ -18,6 +18,7 @@ import { defaultSlot } from "$lib/core/slot";
 import { displayUnitFor } from "$lib/core/units";
 import { unitSystem, type UnitSystem } from "$lib/core/unitSystem";
 import { copy } from "$lib/text/copy";
+import { discomfortIndex } from "$lib/models/discomfortIndex";
 import { heatIndexRothfusz } from "$lib/models/heatIndexRothfusz";
 import { pmvPpdIso } from "$lib/models/pmvPpdIso";
 import type { ChartRequest } from "./chartRequest";
@@ -25,7 +26,7 @@ import type { ChartSpec, HoverGridTrace, HoverReadout, PathTrace } from "./chart
 import { bandFillsOf as fillsOf, edgeLinesOf as linesOf, heldBetween, numbersAlong, regionOf, zoneFillsOf, zoneLinesOf } from "./chartTestPaths";
 import { chartRequestFor, chartRequestForSlots } from "./chartTestRequests";
 import { dynamicScanFrameFor, dynamicSpec } from "./dynamicChart";
-import { scannedField } from "./scan";
+import { requireScannedOutput, scannedField } from "./scan";
 
 const q = quantities;
 
@@ -39,7 +40,7 @@ function dynamicOf(model: ModelDeclaration): DeclaredDynamicChart {
 }
 
 const isoChart = dynamicOf(pmvPpdIso);
-const isoBands = bandListOf(classifierOf(pmvPpdIso.info, pmvPpdIso.scan.bands));
+const isoBands = bandListOf(classifierOf(pmvPpdIso.info, pmvPpdIso.scan.outputs[0].bands));
 const isoRequest = chartRequestFor(pmvPpdIso, defaultSlot(pmvPpdIso));
 
 /** `model`'s dynamic chart of its default slot, painting `bands`. */
@@ -50,7 +51,7 @@ function bandedSpec(bands: BandList, model: ModelDeclaration = pmvPpdIso): Chart
 
 /** Slot 1's scanned number in `request`'s dynamic chart, `[yIndex][xIndex]`, in SI: what the Bands are painted over. */
 function scannedValuesOf(request: ChartRequest): readonly (readonly number[])[] {
-  const frame = dynamicScanFrameFor(request.model, dynamicOf(request.model).axes, request.entryModes, request.atmosphericPressure);
+  const frame = dynamicScanFrameFor(request.model, requireScannedOutput(request), dynamicOf(request.model).axes, request.entryModes, request.atmosphericPressure);
   return scannedField(frame, request.slots[0].slot).values;
 }
 
@@ -153,7 +154,7 @@ describe("the scanned dynamic chart given a Band list", () => {
   });
 
   it("paints Heat Index's five bands in its own palette, over its own scan", () => {
-    const heatBands = bandListOf(classifierOf(heatIndexRothfusz.info, heatIndexRothfusz.scan.bands));
+    const heatBands = bandListOf(classifierOf(heatIndexRothfusz.info, heatIndexRothfusz.scan.outputs[0].bands));
     const heatValues = scannedValuesOf(chartRequestFor(heatIndexRothfusz, defaultSlot(heatIndexRothfusz)));
     const drawn = bandedSpec(heatBands, heatIndexRothfusz);
     expectFills(drawn, contiguousFillsOf(heatBands), heatValues, heatBands.right);
@@ -161,10 +162,35 @@ describe("the scanned dynamic chart given a Band list", () => {
     expect(heatBands.labels).toHaveLength(5);
   });
 
-  it("carries one legend: every band, then the slot", () => {
+  it("paints the Discomfort Index's six bands in its own palette, over its own scan, each of them somewhere on its axes", () => {
+    const discomfortBands = bandListOf(classifierOf(discomfortIndex.info, discomfortIndex.scan.outputs[0].bands));
+    const discomfortValues = scannedValuesOf(chartRequestFor(discomfortIndex, defaultSlot(discomfortIndex)));
+    const drawn = bandedSpec(discomfortBands, discomfortIndex);
+    // The library rounds `di` to 0.1 °C, so some grid points lie exactly on an
+    // Edge, on the boundary of two fills; each fill is read at the rest.
+    const offEdge = (value: number) => !discomfortBands.edges.includes(value);
+    const fills = fillsOf(drawn);
+    expect(fills.map(({ label, color }) => ({ label, color }))).toEqual(
+      contiguousFillsOf(discomfortBands).map(({ label, color }) => ({ label, color })),
+    );
+    fills.forEach((fill, index) => {
+      const expected = heldBetween(discomfortValues, contiguousFillsOf(discomfortBands)[index], discomfortBands.right);
+      const region = regionOf(drawn, fill);
+      discomfortValues.forEach((row, y) =>
+        row.forEach((value, x) => {
+          if (offEdge(value)) expect(region[y][x], `${fill.label} at (${x}, ${y})`).toBe(expected[y][x]);
+        }),
+      );
+      expect(region.flat(), `${fill.label} is painted somewhere`).toContain(true);
+    });
+    expectEdgesCrossed(drawn, discomfortBands, discomfortValues);
+    expect(discomfortBands.labels).toHaveLength(6);
+  });
+
+  it("carries one legend in groups: every band, then the slot", () => {
     expect(spec.legend).toEqual([
-      ...isoBands.labels.map((label, index) => ({ label, swatch: "fill", color: isoBands.colors[index] })),
-      { label: "Input", swatch: "marker", color: chartColors.marker(palette.slots[0]) },
+      isoBands.labels.map((label, index) => ({ label, swatch: "fill", color: isoBands.colors[index] })),
+      [{ label: "Input", swatch: "marker", color: chartColors.marker(palette.slots[0]) }],
     ]);
   });
 
@@ -210,17 +236,23 @@ describe("the scanned dynamic chart given a Band list", () => {
     );
     expect(strokesOf(drawn)).toEqual(edgeStrokesOf(hidden));
     expectEdgesCrossed(drawn, hidden, values);
-    expect(drawn.legend.map((item) => item.label)).not.toContain("Neutral");
+    expect(drawn.legend.flat().map((item) => item.label)).not.toContain("Neutral");
     expect(bandRead(hoverGridOf(drawn).hoverText[4][40])).toBe("Neutral");
   });
 
   it("names a coloured band with an empty label as unlabelled in its legend item and on hover, a labelled one unchanged", () => {
     const drawn = bandedSpec(setLabel(isoBands, 3, ""));
-    expect(drawn.legend.slice(0, isoBands.labels.length).map((item) => item.label)).toEqual(
+    expect(drawn.legend[0].map((item) => item.label)).toEqual(
       isoBands.labels.map((label, index) => (index === 3 ? "Unlabelled band" : label)),
     );
     expect(bandRead(hoverGridOf(drawn).hoverText[4][40])).toBe("Unlabelled band");
     expect(bandRead(hoverGridOf(drawn).hoverText[4][0])).toBe(bandRead(hoverGridOf(spec).hoverText[4][0]));
+  });
+
+  it("names the one band left of a classified model's list, cut down and unlabelled, as unlabelled on hover", () => {
+    const cut = isoBands.labels.slice(1).reduce((list) => removeEdge(list, 0), isoBands);
+    const drawn = bandedSpec(setLabel(cut, 0, ""));
+    expect(bandRead(hoverGridOf(drawn).hoverText[4][40])).toBe("Unlabelled band");
   });
 
   it("paints Comfort zones and no band when given nothing", () => {
@@ -348,11 +380,11 @@ describe("a Band list whose Edges are unevenly spaced", () => {
     const model = {
       ...pmvPpdIso,
       axisRanges: fixtureAxisRanges,
-      scan: { ...pmvPpdIso.scan, output: q.operative_tmp },
+      scan: { ...pmvPpdIso.scan, outputs: [{ ...pmvPpdIso.scan.outputs[0], output: q.operative_tmp }] },
       run: (inputs) => ({ operative_tmp: inputs.tdb, warnings: [] }),
     } satisfies ModelDeclaration;
     const degrees: BandList = { ...uneven, edges: [15, 20, 30, 100] };
-    const lines = linesOf(dynamicSpec({ ...isoRequest, model, unitSystem: unitSystem.ip, bands: degrees }, isoChart.axes));
+    const lines = linesOf(dynamicSpec({ ...isoRequest, model, unitSystem: unitSystem.ip, output: q.operative_tmp, bands: degrees }, isoChart.axes));
     const xs = lines.map((line) => [...new Set(line.pieces.flatMap((piece) => piece.x.map((x) => x.toFixed(6))))]);
     expect(xs).toEqual([[(59).toFixed(6)], [(68).toFixed(6)], [(86).toFixed(6)], []]);
   });

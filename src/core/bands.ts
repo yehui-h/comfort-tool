@@ -1,11 +1,13 @@
 import type { ClassifierBins } from "jsthermalcomfort";
-import { bandColors } from "./bandPalette";
+import { bandColors, bandColorWithoutClassifier } from "./bandPalette";
 
 /**
  * The Bands of one model as the Explore page paints them (ADR-0002 decision
  * 59): a read-only copy of the library's classifier — its Edges, its labels and
  * its inclusivity flag — with a colour per band, `undefined` for a band painted
- * nowhere. The three arrays are of one length. A list is itself a
+ * nowhere; or, for an output the library does not classify, a list that began
+ * as {@link bandListUpTo} its declared Edge (decision 94, rule 2). The three
+ * arrays are of one length, every Edge finite. A list is itself a
  * `ClassifierBins`, so the library's `classifyFromBins` is handed it as it is
  * and the app writes no inclusivity rule.
  *
@@ -29,11 +31,23 @@ export function bandListOf(bins: ClassifierBins): BandList {
 }
 
 /**
+ * The default list of a scanned output the library does not classify, whose
+ * declaration gives it `edge` (ADR-0002 decision 94, rule 2): one band up to
+ * that Edge, with no label and {@link bandColorWithoutClassifier}'s colour, and
+ * nothing painted above it. Without a classifier there is no inclusivity flag
+ * to copy, so the list takes left-inclusive bins: a value on an Edge belongs
+ * to the band above it, and on the last Edge to none.
+ */
+export function bandListUpTo(edge: number): BandList {
+  return { edges: [edge], labels: [""], right: false, colors: [bandColorWithoutClassifier] };
+}
+
+/**
  * The list a share link wrote for `bins` (ADR-0002 decision 63, rule 6): its
  * Edges, labels and colours, with the classifier's inclusivity flag, which is
  * not written. `undefined` for one no operation here could have built: no
- * band, arrays of unequal length, Edges that do not rise strictly, or a colour
- * that is not a six-digit hex colour.
+ * band, arrays of unequal length, an Edge that is not finite, Edges that do
+ * not rise strictly, or a colour that is not a six-digit hex colour.
  */
 export function bandListFrom(bins: ClassifierBins, written: Pick<BandList, "edges" | "labels" | "colors">): BandList | undefined {
   const { edges, labels, colors } = written;
@@ -41,6 +55,7 @@ export function bandListFrom(bins: ClassifierBins, written: Pick<BandList, "edge
     labels.length > 0 &&
     edges.length === labels.length &&
     colors.length === labels.length &&
+    edges.every((edge) => Number.isFinite(edge)) &&
     edges.every((edge, index) => index === 0 || edges[index - 1] < edge) &&
     colors.every((color) => color === undefined || /^#[0-9a-f]{6}$/i.test(color));
   return wellFormed ? { edges: [...edges], labels: [...labels], right: bins.right, colors: [...colors] } : undefined;
@@ -84,9 +99,10 @@ export function moveEdge(list: BandList, index: number, edge: number): BandList 
  */
 export function addEdge(list: BandList, index: number, classifier: ClassifierBins): BandList {
   const upper = list.edges[index];
+  const split = index === 0 ? firstBandSplit(upper, classifier) : (list.edges[index - 1] + upper) / 2;
   return {
     ...list,
-    edges: withInserted(list.edges, index, index === 0 ? firstBandSplit(upper, classifier) : (list.edges[index - 1] + upper) / 2),
+    edges: withInserted(list.edges, index, split),
     labels: withInserted(list.labels, index, ""),
     colors: withInserted(list.colors, index, undefined),
   };

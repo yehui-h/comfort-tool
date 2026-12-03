@@ -201,7 +201,7 @@ export const cloTout: FormCalculator = {
  * temperature it is equivalent to. Its eight inputs are Table C-2's; the
  * floor reflectance is not passed, the library's default being the
  * standard's fixed value. Defaults by one order of sources: the library's
- * (absorptivity 0.7, Seated), else Table C-2's "Allowable Default Value"
+ * (absorptivity, Seated), else Table C-2's "Allowable Default Value"
  * (direct beam 900 W/m², where the deployed tool has 700), else the deployed
  * tool's (the rest).
  */
@@ -218,7 +218,7 @@ export const solarGain: FormCalculator = {
     { quantity: q.sol_transmittance, value: 0.8 },
     { quantity: q.f_svv, value: 0.2 },
     { quantity: q.f_bes, value: 0.5 },
-    { quantity: q.asw, value: 0.7 },
+    { quantity: q.asw, value: SOLAR_GAIN_INFO.inputs.asw.default },
   ],
   postures: solarGainPostures(),
   outputs: [q.erf, q.delta_mrt],

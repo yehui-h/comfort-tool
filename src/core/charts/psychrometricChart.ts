@@ -1,15 +1,15 @@
 import { hr_to_rh, psy_ta_rh } from "jsthermalcomfort";
 import { chartColors } from "$lib/core/bandPalette";
 import { resolveQuantities } from "$lib/core/libraryInputs";
-import { requireAxisRange, requireScan, type ModelDeclaration, type Range } from "$lib/core/modelDeclaration";
-import { DEFAULT_ATMOSPHERIC_PRESSURE, quantities } from "$lib/core/quantities";
+import { requireAxisRange, type ModelDeclaration, type Range } from "$lib/core/modelDeclaration";
+import { DEFAULT_ATMOSPHERIC_PRESSURE, quantities, type Quantity } from "$lib/core/quantities";
 import { requireValue, withEntryModes, type ValueEntryModes } from "$lib/core/slot";
 import { displayUnitFor, numberWithUnit } from "$lib/core/units";
 import type { ChartRequest } from "./chartRequest";
 import type { Annotation, ChartSpec, LegendItem, PathTrace, Trace } from "./chartSpec";
 import { fieldPaintFor } from "./fieldPaint";
-import type { ScanFrame, ScannedField } from "./scan";
-import { axisFor, markerFor, samples } from "./specParts";
+import { requireScannedOutput, type ScanFrame, type ScannedField } from "./scan";
+import { axisFor, legendGroups, markerFor, samples } from "./specParts";
 
 const q = quantities;
 
@@ -30,24 +30,24 @@ const ISOLINE_SAMPLES = 121;
 
 /**
  * The frame `model`'s psychrometric chart is scanned in (ADR-0002 decision
- * 61): the model's scan's output, swept over the temperature entry mode's axis
+ * 61): `output`, one the model's scan lists, swept over the temperature entry mode's axis
  * quantity — `tdb`, or `operative_tmp` under operative entry — across its
  * declared range, and over the humidity ratio across the range drawn at the
  * atmospheric pressure. Sweeping `hr` puts each cell in the humidity-ratio
  * entry mode, so the slot's own conversion gives its relative humidity at the
  * atmospheric pressure and at the temperature the mode has, and a
- * supersaturated cell is run at its true relative humidity above 100. A model
- * without a scan throws, naming it.
+ * supersaturated cell is run at its true relative humidity above 100.
  */
 export function psychrometricScanFrameFor(
   model: ModelDeclaration,
+  output: Quantity,
   entryModes: ValueEntryModes,
   atmosphericPressure: number,
 ): ScanFrame {
   const axis = entryModes.temperature.mode.axis;
   return {
     model,
-    output: requireScan(model).output,
+    output,
     x: { quantity: axis, range: requireAxisRange(model, axis) },
     y: { quantity: q.hr, range: drawnHumidityRatioRange(requireAxisRange(model, q.hr), atmosphericPressure) },
     entryModes,
@@ -93,7 +93,7 @@ export function psychrometricSpec(request: ChartRequest, scans?: readonly Scanne
   const xUnit = displayUnitFor(axisQuantity, unitSystem);
   const humidityRatioUnit = displayUnitFor(q.hr, unitSystem);
   const relativeHumidityUnit = displayUnitFor(q.rh, unitSystem);
-  const frame = psychrometricScanFrameFor(model, request.entryModes, atmosphericPressure);
+  const frame = psychrometricScanFrameFor(model, requireScannedOutput(request), request.entryModes, atmosphericPressure);
   const xRange = frame.x.range;
   const humidityRatioRange = frame.y.range;
 
@@ -162,8 +162,7 @@ export function psychrometricSpec(request: ChartRequest, scans?: readonly Scanne
   }
 
   // Each slot's legend items, its zones then its marker, so the legend reads slot by slot.
-  const legend: LegendItem[] = [{ label: q.rh.label, swatch: "line", color: chartColors.isoline }, ...paint.bandLegend];
-  request.slots.forEach((charted, position) => {
+  const itemsOfSlot = request.slots.map((charted, position): LegendItem[] => {
     const resolved = resolveQuantities(withEntryModes(charted.slot, request.entryModes, model), model, atmosphericPressure);
     const tdb = requireValue(resolved, q.tdb);
     const marker = markerFor(
@@ -172,8 +171,9 @@ export function psychrometricSpec(request: ChartRequest, scans?: readonly Scanne
       humidityRatioUnit.fromSi(psy_ta_rh(tdb, requireValue(resolved, q.rh), atmosphericPressure).hr),
     );
     traces.push(marker.trace);
-    legend.push(...paint.zoneLegendOfSlot[position], marker.legendItem);
+    return [...paint.zoneLegendOfSlot[position], marker.legendItem];
   });
+  const legend = legendGroups([{ label: q.rh.label, swatch: "line", color: chartColors.isoline }, ...paint.bandLegend], itemsOfSlot);
 
   return {
     traces,

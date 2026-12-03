@@ -2,9 +2,12 @@ import { psy_ta_rh } from "jsthermalcomfort";
 import type { ModelWarning } from "jsthermalcomfort";
 import { describe, expect, it } from "vitest";
 import { adaptiveAshrae } from "$lib/models/adaptiveAshrae";
+import { adaptiveEn } from "$lib/models/adaptiveEn";
 import { heatIndexRothfusz } from "$lib/models/heatIndexRothfusz";
+import { phs } from "$lib/models/phs";
 import { pmvPpdAshrae } from "$lib/models/pmvPpdAshrae";
 import { pmvPpdIso } from "$lib/models/pmvPpdIso";
+import { utci } from "$lib/models/utci";
 import { copy } from "$lib/text/copy";
 import { registeredModels } from "$lib/models";
 import {
@@ -38,7 +41,7 @@ function relativeAirSpeedViolationSentence(bound: string, system: UnitSystem): s
   return copy.boundSentence(q.vr.label, valueWithUnit(bound, displayUnitFor(q.vr, system)));
 }
 
-/** A `range` row of a run's outputs' `warnings`; its unit is the library's and is not read here. */
+/** A `range` row of a run's outputs' `warnings` that states no unit, so its bound reads in the quantity's own. */
 function rangeRow(key: string, role: "input" | "derived" | "output", value: number, bound: Bound): ModelWarning {
   return { kind: "range", key, role, value, unit: null, bound };
 }
@@ -87,26 +90,36 @@ describe("enteredBound / outOfRangeRows", () => {
     }
   });
 
-  // The model info bounds the relative air speed and the dynamic clothing insulation the model is given,
-  // not the air speed and clothing insulation a person enters (ADR-0002 decision 84's note of 2026-10-28, rule 2).
-  it("holds an entered air speed and clothing insulation to its kind's bound alone, at every metabolic rate", () => {
-    for (const model of [pmvPpdIso, pmvPpdAshrae]) {
+  // An entered air speed or clothing insulation is held to the model's row for what the model takes, unconverted,
+  // in both entry modes of its group (ADR-0002 decision 93, rule 1).
+  it("holds an entered air speed and clothing insulation to the model's row, at every metabolic rate", () => {
+    const rows = [
+      { model: pmvPpdAshrae, airSpeed: { min: 0, max: 2 }, clothing: { min: 0, max: 1.5 } },
+      { model: pmvPpdIso, airSpeed: { min: 0, max: 1 }, clothing: { min: 0, max: 2 } },
+    ];
+    for (const { model, airSpeed, clothing } of rows) {
       for (const met of [1, 2, 4, 5]) {
         const slot = enteredSlotFor(model, { met });
         const at = `${model.info.label}, ${met} met`;
-        expect(enteredBound(model, q.v, slot, DEFAULT_ATMOSPHERIC_PRESSURE), at).toEqual({ min: 0 });
-        expect(enteredBound(model, q.clo, slot, DEFAULT_ATMOSPHERIC_PRESSURE), at).toEqual({ min: 0 });
+        expect(enteredBound(model, q.v, slot, DEFAULT_ATMOSPHERIC_PRESSURE), at).toEqual(airSpeed);
+        expect(enteredBound(model, q.clo, slot, DEFAULT_ATMOSPHERIC_PRESSURE), at).toEqual(clothing);
       }
       const far = enteredSlotFor(model, { met: 2, v: 5, clo: 5 });
-      expect(outOfRangeRows(far, model, DEFAULT_ATMOSPHERIC_PRESSURE), model.info.label).toEqual([]);
+      expect(outOfRangeRows(far, model, DEFAULT_ATMOSPHERIC_PRESSURE), model.info.label).toEqual([
+        { quantity: q.v, value: 5, bound: airSpeed },
+        { quantity: q.clo, value: 5, bound: clothing },
+      ]);
       const below = enteredSlotFor(model, { met: 2, v: -0.2, clo: -0.2 });
       expect(outOfRangeRows(below, model, DEFAULT_ATMOSPHERIC_PRESSURE), model.info.label).toEqual([
-        { quantity: q.v, value: -0.2, bound: { min: 0 } },
-        { quantity: q.clo, value: -0.2, bound: { min: 0 } },
+        { quantity: q.v, value: -0.2, bound: airSpeed },
+        { quantity: q.clo, value: -0.2, bound: clothing },
       ]);
     }
+  });
+
+  it("gives the clothing insulation's kind no bound, and keeps the air speed's minimum of 0", () => {
     expect(kindBounds.airSpeed).toEqual({ min: 0 });
-    expect(kindBounds.clothingInsulation).toEqual({ min: 0 });
+    expect(kindBounds.clothingInsulation).toBeUndefined();
   });
 
   // The gate compares at the precision a row shows (ADR-0002 decision 56): an end of 1.875 reads 1.88.
@@ -147,6 +160,14 @@ describe("enteredBound / outOfRangeRows", () => {
 
   it("has no bound for an entered quantity neither the model nor its kind bounds", () => {
     expect(enteredBound(pmvPpdIso, q.wme, defaultSlot(pmvPpdIso), DEFAULT_ATMOSPHERIC_PRESSURE)).toBeUndefined();
+  });
+
+  it("bounds Adaptive (EN 16798-1)'s running mean by its row, 10 to 30 °C, its air speed by the kind alone, and its temperatures not at all", () => {
+    const slot = defaultSlot(adaptiveEn);
+    const boundOf = (quantity: Quantity) => enteredBound(adaptiveEn, quantity, slot, DEFAULT_ATMOSPHERIC_PRESSURE);
+    expect(boundOf(q.t_running_mean)).toEqual({ min: 10, max: 30 });
+    expect(boundOf(q.v)).toEqual({ min: 0 });
+    expect([boundOf(q.tdb), boundOf(q.tr)]).toEqual([undefined, undefined]);
   });
 
   it("handles a min-only bound without a max (e.g. Heat Index's tdb)", () => {
@@ -428,14 +449,14 @@ describe("violationRows", () => {
   });
 
   it("reports a run whose metabolic rate takes the entered clothing past the model's row, naming the dynamic clothing insulation", () => {
-    // ASHRAE 55's rule gives 1.8 clo at 1.1 met as itself, over the model's 1.5.
-    const slot = enteredSlotFor(pmvPpdAshrae, { met: 1.1, clo: 1.8 });
-    expect(outOfRangeRows(slot, pmvPpdAshrae, DEFAULT_ATMOSPHERIC_PRESSURE)).toEqual([]);
-    const rows = violationRows(pmvPpdAshrae, runOn(slot, pmvPpdAshrae, DEFAULT_ATMOSPHERIC_PRESSURE), slot);
+    // ISO 7730's rule gives 2 clo at 1 met and 0.1 m/s as about 2.02, over the model's 2, which the entry is within.
+    const slot = enteredSlotFor(pmvPpdIso, { met: 1, v: 0.1, clo: 2 });
+    expect(outOfRangeRows(slot, pmvPpdIso, DEFAULT_ATMOSPHERIC_PRESSURE)).toEqual([]);
+    const rows = violationRows(pmvPpdIso, runOn(slot, pmvPpdIso, DEFAULT_ATMOSPHERIC_PRESSURE), slot);
     const clothing = rows.find((row) => row.quantity === q.clo);
-    expect(clothing).toMatchObject({ bounded: q.clo_dynamic, value: 1.8, bound: { min: 0, max: 1.5 } });
+    expect(clothing).toMatchObject({ bounded: q.clo_dynamic, value: expect.closeTo(2.02, 2), bound: { min: 0, max: 2 } });
     expect(clothing && violationSentence(clothing, unitSystem.si)).toBe(
-      copy.boundSentence(q.clo_dynamic.label, valueWithUnit("0 – 1.5", displayUnitFor(q.clo_dynamic, unitSystem.si))),
+      copy.boundSentence(q.clo_dynamic.label, valueWithUnit("0 – 2", displayUnitFor(q.clo_dynamic, unitSystem.si))),
     );
   });
 
@@ -481,6 +502,81 @@ describe("violationRows", () => {
       rangeRow("vr", "input", 0.803, { max: 0.2 }),
     ];
     expect(violationRows(pmvPpdIso, { warnings }, defaultEntryModes).map((row) => row.bound)).toEqual([{ max: 0.2 }]);
+  });
+
+  // ADR-0002 decision 93 rule 11: a Violation's sentence reads its unit off the library's row.
+  it("prints a bound the library gives in another unit than the quantity's in that unit, unconverted, in both systems", () => {
+    const warnings: ModelWarning[] = [
+      { kind: "range", key: "pa", role: "derived", value: 9.6, unit: "kPa", bound: { min: 0, max: 5 } },
+      { kind: "range", key: "met", role: "derived", value: 300, unit: "W/m²", bound: { max: 250 } },
+    ];
+    const rows = violationRows(pmvPpdIso, { warnings }, defaultEntryModes);
+    for (const system of Object.values(unitSystem)) {
+      expect(rows.map((row) => violationSentence(row, system))).toEqual([
+        "Water vapour partial pressure must be 0 – 5 kPa",
+        "Metabolic rate must be ≤ 250 W/m²",
+      ]);
+    }
+  });
+
+  it("judges a row in another unit at the precision its sentence shows, in that unit", () => {
+    const warningsAt = (value: number): { warnings: ModelWarning[] } => ({
+      warnings: [{ kind: "range", key: "pa", role: "derived", value, unit: "kPa", bound: { max: 5 } }],
+    });
+    expect(violationRows(pmvPpdIso, warningsAt(5.004), defaultEntryModes)).toEqual([]);
+    expect(violationRows(pmvPpdIso, warningsAt(5.006), defaultEntryModes).map((row) => row.quantity)).toEqual([q.pa]);
+  });
+
+  it("gives a UTCI run past its vapour-pressure row a sentence with the limit in kPa, in both systems", () => {
+    // Saturated air at 50 °C holds about 12.35 kPa of vapour, over UTCI's 5.
+    const slot = withHumidity(enteredSlotFor(utci, { tdb: 50, tr: 50, v: 0.5 }), humidityMode.relativeHumidity, 100);
+    expect(outOfRangeRows(slot, utci, DEFAULT_ATMOSPHERIC_PRESSURE)).toEqual([]);
+    const rows = violationRows(utci, runOn(slot, utci, DEFAULT_ATMOSPHERIC_PRESSURE), slot);
+    for (const system of Object.values(unitSystem)) {
+      expect(rows.map((row) => violationSentence(row, system))).toEqual(["Water vapour partial pressure must be 0 – 5 kPa"]);
+    }
+  });
+
+  it("gives a PHS run past its metabolic-rate row a sentence with the limit in W/m², in both systems", () => {
+    // 5 met is 290.75 W/m², over ISO 7933:2023's 250; the entered metabolic rate has no bound of its own.
+    const slot = enteredSlotFor(phs, { met: 5 });
+    expect(outOfRangeRows(slot, phs, DEFAULT_ATMOSPHERIC_PRESSURE)).toEqual([]);
+    const rows = violationRows(phs, runOn(slot, phs, DEFAULT_ATMOSPHERIC_PRESSURE), slot);
+    for (const system of Object.values(unitSystem)) {
+      expect(rows.map((row) => violationSentence(row, system))).toEqual(["Metabolic rate must be 56 – 250 W/m²"]);
+    }
+  });
+
+  it("prints a row in the quantity's own unit in the session's unit system, as before", () => {
+    const warnings: ModelWarning[] = [{ kind: "range", key: "pa", role: "derived", value: 3000, unit: "Pa", bound: { max: 2700 } }];
+    const rows = violationRows(pmvPpdIso, { warnings }, defaultEntryModes);
+    expect(rows.map((row) => violationSentence(row, unitSystem.si))).toEqual(["Water vapour partial pressure must be ≤ 2.7 kPa"]);
+    expect(rows.map((row) => violationSentence(row, unitSystem.ip))).toEqual(["Water vapour partial pressure must be ≤ 0.79 inHg"]);
+  });
+
+  it("leaves the sentence of every bounded row of the four earlier models as it reads with no unit", () => {
+    const earlierModels: readonly ModelDeclaration[] = [pmvPpdAshrae, pmvPpdIso, adaptiveAshrae, heatIndexRothfusz];
+    for (const model of earlierModels) {
+      const fields = [
+        ...Object.entries(model.info.inputs).map(([key, field]) => ["input", key, field] as const),
+        ...Object.entries(model.info.derived ?? {}).map(([key, field]) => ["derived", key, field] as const),
+      ];
+      for (const [role, key, field] of fields) {
+        if (!("applicability" in field) || !field.applicability || !("unit" in field)) {
+          continue;
+        }
+        const bound = field.applicability;
+        const value = bound.max !== undefined ? bound.max + 1000 : bound.min! - 1000;
+        const withUnit: ModelWarning = { kind: "range", key, role, value, unit: field.unit, bound };
+        const withoutUnit = rangeRow(key, role, value, bound);
+        for (const system of Object.values(unitSystem)) {
+          const sentencesOf = (warning: ModelWarning) =>
+            violationRows(model, { warnings: [warning] }, defaultEntryModes).map((row) => violationSentence(row, system));
+          expect(sentencesOf(withUnit), `${model.info.name} ${key}`).toEqual(sentencesOf(withoutUnit));
+          expect(sentencesOf(withUnit), `${model.info.name} ${key}`).toHaveLength(1);
+        }
+      }
+    }
   });
 
   it("drops a key the quantity table lacks", () => {

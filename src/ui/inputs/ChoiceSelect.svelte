@@ -1,15 +1,17 @@
 <!--
   One choice among named options, in groups: the select the Model row draws,
-  taken out of `ModelSelect` so every such choice is the same select
-  (ADR-0002 decision 76, rule 4). The trigger shows the chosen option's label.
+  taken out of `ModelSelect` so every select is the same one (ADR-0002
+  decision 76, rule 4). The trigger shows the chosen option's label.
   It decides nothing: a choice is handed straight back, and the select shows
   the option it is given.
 -->
 <script lang="ts" module>
+  import type { LabelledKey } from "./ValueList.svelte";
+
   /** A group of the select's options, under a heading or none. */
   export interface ChoiceGroup {
     readonly heading?: string;
-    readonly options: readonly { readonly key: string; readonly label: string }[];
+    readonly options: readonly LabelledKey[];
   }
 </script>
 

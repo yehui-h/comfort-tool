@@ -122,7 +122,7 @@ describe("solarGain", () => {
       { quantity: q.sol_transmittance, value: 0.8 },
       { quantity: q.f_svv, value: 0.2 },
       { quantity: q.f_bes, value: 0.5 },
-      { quantity: q.asw, value: 0.7 },
+      { quantity: q.asw, value: SOLAR_GAIN_INFO.inputs.asw.default },
     ]);
   });
 
@@ -153,7 +153,7 @@ describe("solarGain", () => {
       sol_transmittance: 0.8,
       f_svv: 0.2,
       f_bes: 0.5,
-      asw: 0.7,
+      asw: SOLAR_GAIN_INFO.inputs.asw.default,
       posture,
       round_output: false,
     });

@@ -29,7 +29,7 @@ import {
   type Slot,
   type ValueEntryModes,
 } from "./slot";
-import { displayUnitFor, valueWithUnit, type DisplayUnit } from "./units";
+import { displayUnitFor, unconvertedUnitFor, valueWithUnit, type DisplayUnit } from "./units";
 import { unitSystem, type UnitSystem } from "./unitSystem";
 import type { SlotPosition } from "./writtenSession";
 
@@ -57,6 +57,13 @@ export type OutOfRangeRow = BrokenBound;
 export interface ViolationRow extends BrokenBound {
   readonly bounded: Quantity;
   readonly role: "input" | "derived" | "output";
+  /**
+   * The library row's unit, where it is not the one `bounded` is held in:
+   * `value` and `bound` are in it, and the sentence prints them in it,
+   * unconverted (ADR-0002 decision 93 rule 11). Absent for a row in the held
+   * unit, shown in the session's unit system.
+   */
+  readonly unconvertedUnit?: DisplayUnit;
 }
 
 /**
@@ -82,8 +89,8 @@ function boundFor(inputs: InputsInfo | undefined, quantity: Quantity): Bound | u
  * decision 56). A difference no row shows, 1.8751 clo under a maximum of
  * 1.875, is not outside.
  */
-function breaksBound(quantity: Quantity, bound: Bound, value: number): boolean {
-  return isShownBeyond(value, bound, gateUnitFor(quantity));
+function breaksBound(quantity: Quantity, bound: Bound, value: number, judgedIn: DisplayUnit = gateUnitFor(quantity)): boolean {
+  return isShownBeyond(value, bound, judgedIn);
 }
 
 /**
@@ -184,19 +191,14 @@ function humidityEntryBoundFor(model: ModelDeclaration, mode: HumidityMode, slot
 
 /**
  * The bound an entry of an activity-adjusted group must satisfy under `model`
- * (ADR-0002 decision 84's note of 2026-10-28, rule 2, and decision 54's note
- * of that day). The model's info bounds the quantity the model takes,
- * `correction.takenByModel`: an entry of the corrected mode is held to that
- * row as it is, and an entry of the other mode to its kind's bound alone, so
- * no other entry moves it. A run that takes the corrected value past the row
- * is calculated, and its violation is reported on the entered row
+ * (ADR-0002 decision 93, rule 1): the model's row for the quantity the model
+ * takes, `correction.takenByModel`, unconverted, in either entry mode of the
+ * group, so no other entry moves it. A run that takes the corrected value past
+ * the row is calculated, and its violation is reported on the entered row
  * ({@link violationRows}).
  */
-function correctedEntryBoundFor(model: ModelDeclaration, quantity: Quantity, correction: EntryCorrection): Bound | undefined {
-  if (correction.corrected.panel.includes(quantity)) {
-    return boundFor(model.info.inputs, correction.takenByModel);
-  }
-  return kindBounds[quantity.kind];
+function correctedEntryBoundFor(model: ModelDeclaration, correction: EntryCorrection): Bound | undefined {
+  return boundFor(model.info.inputs, correction.takenByModel);
 }
 
 /**
@@ -232,8 +234,7 @@ export function outOfRangeCalculatorInputs(calculator: FormCalculator, inputs: C
  * ({@link humidityEntryBoundFor}); a slot that holds no humidity has no
  * humidity entry to bound. An entry of an activity-adjusted group the model
  * has is held to the model's row for what it takes, `vr` or the dynamic
- * clothing insulation the library calls `clo`, when it is that quantity, and
- * to its kind's bound alone when it is an entered `v` or clothing insulation
+ * clothing insulation the library calls `clo`, in either entry mode
  * ({@link correctedEntryBoundFor}). In a model without the group an entered
  * `v` or `clo` is held to the model's own row for it.
  */
@@ -252,7 +253,7 @@ export function enteredBound(
   }
   for (const { correction, appliesTo, modes } of valueEntryGroups) {
     if (correction && appliesTo(model) && modes.some((mode) => mode.panel.includes(quantity))) {
-      return correctedEntryBoundFor(model, quantity, correction);
+      return correctedEntryBoundFor(model, correction);
     }
   }
   return intersect(boundingQuantities(quantity, slot).flatMap((boundingQuantity) => everyBoundFor(model, boundingQuantity)));
@@ -275,9 +276,10 @@ function boundingQuantities(quantity: Quantity, slot: Slot): readonly Quantity[]
  * a quantity {@link enteredBound} leaves unbounded, as a humidity-ratio entry
  * while the atmospheric pressure is out of range, nor about an end it leaves
  * open, as a wet-bulb entry's lower end. An entered `v` or clothing
- * insulation is tested against its kind's bound alone, so a run may give the
- * model a relative air speed or dynamic clothing insulation past its row,
- * which {@link violationRows} reports on the entered row.
+ * insulation is tested against the model's row for what the model takes, so
+ * a run may still give the model a relative air speed or dynamic clothing
+ * insulation past that row at another metabolic rate, which
+ * {@link violationRows} reports on the entered row.
  *
  * The bounds are read at `boundsAt`, the slot itself unless given: a bound may be
  * read at another entry, and `core/modelSwitch.ts` asks what the entries
@@ -427,32 +429,35 @@ export function atmosphericPressureRow(atmosphericPressure: number): OutOfRangeR
  * ({@link reportedRow}; ADR-0002 decision 84's note of 2026-10-28, rule 2):
  * `vr` on the entered `v` or `vr`, and the dynamic clothing insulation the
  * library calls `clo` on the entered clothing insulation or dynamic clothing
- * insulation. The gate holds an entered `v` or clothing insulation to its
- * kind's bound alone, so such a row arrives whenever a metabolic rate, an air
- * speed or a clothing insulation takes what the model is given past its row. A
+ * insulation. The gate holds an entered `v` or clothing insulation to the
+ * row unconverted, so such a row arrives whenever a metabolic rate takes what
+ * the model is given past it. A
  * quantity can break several bounds in one role (PMV (ASHRAE 55)'s fixed
  * air-speed row plus its no-control rows): those merge into one row over the
  * narrowest bound, so the person reads one sentence; the individual bounds
  * are not kept. A row is only a value shown outside its bound, as the gate
- * judges an entry.
+ * judges an entry. A row the library states in a unit other than the one its
+ * quantity is held in keeps that unit, and is judged and printed in it
+ * ({@link unconvertedUnitFor}).
  */
 export function violationRows(model: ModelDeclaration, outputs: ModelOutputs, modes: ValueEntryModes): ViolationRow[] {
   const rows: ViolationRow[] = [];
-  for (const { key, role, value, bound } of rangeRowsOf(outputs)) {
+  for (const { key, role, value, unit, bound } of rangeRowsOf(outputs)) {
     const keyed = quantityFor(key);
     if (!keyed) {
       continue;
     }
     const { quantity, bounded } = reportedRow(model, keyed, modes);
+    const unconvertedUnit = unconvertedUnitFor(bounded, unit);
     // The library judges its bounds exactly, and the app at the precision a row
     // shows (ADR-0002 decision 56): a warning on a value a hair over its bound,
     // which no row shows as outside, is not a row and is dropped silently.
-    if (!breaksBound(bounded, bound, value)) {
+    if (!breaksBound(bounded, bound, value, unconvertedUnit)) {
       continue;
     }
     const index = rows.findIndex((row) => row.quantity === quantity && row.role === role);
     if (index === -1) {
-      rows.push({ quantity, bounded, role, value, bound });
+      rows.push({ quantity, bounded, role, value, bound, unconvertedUnit });
     } else {
       // Keeps the first row's `bounded`: a model that takes `vr` reports `vr` rows and no `v` rows, and `clo` rows as dynamic.
       rows[index] = { ...rows[index], bound: intersect([rows[index].bound, bound]) };
@@ -499,8 +504,11 @@ export function breaksNewBound(before: readonly ViolationRow[], now: readonly Vi
  * reads is accepted (ADR-0002 decision 56).
  */
 export function formatBound(bound: Bound, quantity: Quantity, system: UnitSystem): string {
-  const unit = displayUnitFor(quantity, system);
-  const judgedIn = gateUnitFor(quantity);
+  return formatBoundIn(bound, displayUnitFor(quantity, system), gateUnitFor(quantity));
+}
+
+/** {@link formatBound} with the unit it is shown in and the unit the gate judges it in given. */
+function formatBoundIn(bound: Bound, unit: DisplayUnit, judgedIn: DisplayUnit): string {
   const min = bound.min !== undefined ? formatBoundEnd(bound.min, "min", unit, judgedIn) : undefined;
   const max = bound.max !== undefined ? formatBoundEnd(bound.max, "max", unit, judgedIn) : undefined;
   if (min !== undefined && max !== undefined) {
@@ -519,9 +527,16 @@ export function boundSentence(quantity: Quantity, bound: Bound, system: UnitSyst
   return copy.boundSentence(quantity.label, valueWithUnit(formatBound(bound, quantity, system), unit));
 }
 
-/** The sentence a violation row shows the user, of the bounded quantity ({@link boundSentence}). */
+/**
+ * The sentence a violation row shows the user, of the bounded quantity ({@link boundSentence}); a row in a unit
+ * other than the quantity's prints its bound in that unit, whatever `unitSystem`.
+ */
 export function violationSentence(row: ViolationRow, unitSystem: UnitSystem): string {
-  return boundSentence(row.bounded, row.bound, unitSystem);
+  const unit = row.unconvertedUnit;
+  if (!unit) {
+    return boundSentence(row.bounded, row.bound, unitSystem);
+  }
+  return copy.boundSentence(row.bounded.label, valueWithUnit(formatBoundIn(row.bound, unit, unit), unit));
 }
 
 /**

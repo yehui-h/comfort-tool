@@ -5,10 +5,13 @@
  * a Comfort zone's or a Band's, found on those runs and on the few more a
  * boundary asks for.
  */
-import type { ComfortZone, ModelDeclaration, Range } from "$lib/core/modelDeclaration";
+import type { ModelOutputs } from "jsthermalcomfort";
+import { violationRows, type ViolationRow } from "$lib/core/applicability";
+import { firstScanOutputOf, type ComfortZone, type ModelDeclaration, type Range } from "$lib/core/modelDeclaration";
 import { outputNumber, rangeRowsOf, runOn } from "$lib/core/modelRun";
 import type { Quantity } from "$lib/core/quantities";
 import { withEnteredValues, withEntryModes, type Slot, type ValueEntryModes } from "$lib/core/slot";
+import type { ChartRequest } from "./chartRequest";
 import type { RegionGrid } from "./regionTracer";
 import { samples } from "./specParts";
 
@@ -53,9 +56,17 @@ export interface ScannedField {
   /** The model's own number for the frame's output, in the output's SI unit. */
   readonly values: readonly (readonly number[])[];
   /**
+   * The Violations of each cell's run (`violationRows`), reported under the
+   * frame's entry modes: none where the run broke no bound. What a readout
+   * says of a cell a Comfort zone leaves out for a broken bound (ADR-0002
+   * decision 93, rule 4).
+   */
+  readonly violations: readonly (readonly (readonly ViolationRow[])[])[];
+  /**
    * Each Comfort zone of the model, in {@link comfortZonesOf}'s order, as the
    * region tracer reads it, over the frame's samples in SI (ADR-0002 decision
-   * 78, rule 1). A grid point is a member where its run gives a finite number
+   * 78, rule 1); none where the frame's output is not the first the model's
+   * scan lists, which the zones are cut from (decision 94, rule 1). A grid point is a member where its run gives a finite number
    * within the zone's limit and breaks no bound, no row of its `warnings`
    * (decision 77, rule 1). Between a member and a point that is not, the
    * boundary crosses where the number crosses the limit, interpolated in the
@@ -91,6 +102,18 @@ export interface NumberInterval {
 }
 
 /**
+ * The output `request`'s scanned chart scans ({@link ChartRequest.output}):
+ * a request without one, for a model that scans nothing, is a bug in its
+ * caller, so this throws, naming the model.
+ */
+export function requireScannedOutput(request: ChartRequest): Quantity {
+  if (!request.output) {
+    throw new Error(`${request.model.info.label}'s chart is scanned with no output to scan`);
+  }
+  return request.output;
+}
+
+/**
  * The Comfort zones a scanned chart draws of each slot's scan, largest
  * first: the model's scan's own (`core/comfortZones`), each where |PMV| is
  * inside its limit. None for a model whose scan declares none; a model
@@ -116,20 +139,27 @@ export function comfortZonesOf(model: ModelDeclaration): readonly ComfortZone[] 
 export function scannedField(frame: ScanFrame, slot: Slot): ScannedField {
   const { model, output, x, y, atmosphericPressure } = frame;
   const converted = withEntryModes(slot, frame.entryModes, model);
-  const run = (point: Point): Reading => {
+  const outputsAt = (point: Point): ModelOutputs => {
     const cell = withEnteredValues(converted, new Map([
       [x.quantity, point.x],
       [y.quantity, point.y],
     ]));
-    const outputs = runOn(cell, model, atmosphericPressure);
-    return { value: outputNumber(outputs, output), withinBounds: rangeRowsOf(outputs).length === 0 };
+    return runOn(cell, model, atmosphericPressure);
   };
+  const readingOf = (outputs: ModelOutputs): Reading => ({
+    value: outputNumber(outputs, output),
+    withinBounds: rangeRowsOf(outputs).length === 0,
+  });
+  const run = (point: Point): Reading => readingOf(outputsAt(point));
   const grid = { x: samples(x.range, GRID), y: samples(y.range, GRID) };
-  const readings = grid.y.map((yValue) => grid.x.map((xValue) => run({ x: xValue, y: yValue })));
+  const cells = grid.y.map((yValue) => grid.x.map((xValue) => outputsAt({ x: xValue, y: yValue })));
+  const readings = cells.map((row) => row.map(readingOf));
   const asked = askedRunsOf(grid, run);
   return {
     values: readings.map((row) => row.map((reading) => reading.value)),
-    zones: comfortZonesOf(model).map((zone) => zoneGridOf(zone, grid, readings, asked)),
+    violations: cells.map((row) => row.map((outputs) => violationRows(model, outputs, frame.entryModes))),
+    // The zones are cut from the scan's first output (ADR-0002 decision 94, rule 1): a scan of another has none.
+    zones: output === firstScanOutputOf(model) ? comfortZonesOf(model).map((zone) => zoneGridOf(zone, grid, readings, asked)) : [],
     regionWithin: (interval) => intervalGridOf(interval, grid, readings, asked),
   };
 }

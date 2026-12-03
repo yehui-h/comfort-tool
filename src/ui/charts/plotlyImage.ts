@@ -5,7 +5,8 @@
  * the title, the legend, the chart, then the Input summary and the footer, its
  * plot area at its size's ratio (decision 89, rules 3 and 5). Its traces are
  * the screen's conversion's (`plotlyFigure.ts`), the hover grid left out and
- * one added per legend item. Its numbers were measured on plotly.js 4.0.0
+ * one added per legend item, in a Plotly legend group per legend group. Its
+ * numbers were measured on plotly.js 4.0.0
  * (`.scratch/image-export/` ticket 01, `.scratch/frontend-review-round-2/`
  * tickets 06 and 07): an upgrade measures them again.
  */
@@ -66,6 +67,8 @@ const LINE_HEIGHT = LETTERING.size * PLOTLY_LINE_SPACING;
 const LEGEND_MAX_HEIGHT = 100_000;
 const LEGEND_LINE_WIDTH = 2;
 const LEGEND_MARKER_SIZE = 8;
+/** Between two rows of legend groups, in px. */
+const LEGEND_GROUP_GAP = 10;
 /** The file's background, where the page shows the chart over its own. */
 const PAPER = "#ffffff";
 
@@ -117,7 +120,10 @@ function figureOf(image: ImageDescription, legendHeight: number) {
   // The hover grid is left out: nobody points at a file, and an SVG would
   // carry it as a bitmap.
   const drawn = toPlotlyData({ ...chart, traces: chart.traces.filter((trace) => trace.kind !== "hoverGrid") });
-  const data: PlotlyData[] = [...drawn, ...chart.legend.map(legendTraceOf)];
+  const data: PlotlyData[] = [
+    ...drawn,
+    ...chart.legend.flatMap((group, index) => group.map((item) => ({ ...legendTraceOf(item), legendgroup: String(index) }))),
+  ];
   const layout = {
     width,
     height,
@@ -136,6 +142,10 @@ function figureOf(image: ImageDescription, legendHeight: number) {
       y: 1 - legendTop / height,
       yanchor: "top",
       maxheight: LEGEND_MAX_HEIGHT,
+      // Each legend group a column of its own items (ADR-0002 decision 93, rule 7); a wrapped row of groups stands
+      // LEGEND_GROUP_GAP under the one above.
+      traceorder: "grouped",
+      tracegroupgap: LEGEND_GROUP_GAP,
       // Plotly fills the box with the paper's colour, over the plot's top edge, where the box stands.
       bgcolor: TRANSPARENT,
     },

@@ -1,6 +1,6 @@
 # ADR-0002 · Library interface: the jsthermalcomfort main repository's `ModelInfo` replaces the fork contract
 
-- Status: accepted (2026-09-13, decision taken with the project lead; details settled the same day); amended 2026-09-15 after the migration landed (decision 9 revised; decisions 15–19 recorded from the migration spec); decision 20 added 2026-09-15 while closing Phase 3.6 (presets); decisions 21–26 added 2026-09-17 from the library-boundary audit (`.scratch/library-boundary/spec.md`; 21 restated the same evening when the temporary library was decided); decisions 22 and 23 revised 2026-09-19 (integration branch retired, no PRs; what the `warnings` field shipped as); decisions 27–31 added 2026-09-21 from the grilling session on the Worker boundary and the band editor (`.scratch/numeric-scan-and-model-name/spec.md`); decision 27 revised 2026-09-22 when that spec landed (one constraint contour per Band; how `bands` is spelled); decisions 32–35 added 2026-09-22 from the grilling session on the four tickets that spec's close-out left behind (switching models, what the gate freezes, the shape of `run`, the unrounded `run`), with decisions 3 and 27 revised the same day; decision 32 revised 2026-09-22 when the model-switch feature landed (every in-app way of switching asks, not only the select; where the rehearsal lives); decision 36 added 2026-09-23 from the Phase 4b grilling (`.scratch/phase-4b/spec.md`) when the option contract landed, revising decision 34; decisions 34 and 36 revised 2026-09-25 when the app moved onto the library's params objects (`.scratch/library-v2-migration/`), and decision 30 the same day when it read the model's name from the model info, and decision 24 the same day when the zone solver took one params object, and decisions 8 and 31 the same day when the PMV (ISO 7730) page drew categories A, B and C; decision 35 revised 2026-09-26 at that pass's close-out, when `utci`'s `round_output` closed its upstream gap, and decision 3 the same day to point at decisions 30 and 34's notes; decision 37 added 2026-09-27 when the dynamic chart split into a scanned and a polygons shape, amending decision 27; decision 38 added the same day when the registry-wide tests were restated for a model with no scanned output and gained the silence test, amending decision 35; decision 24 revised the same day when the temporary library drew Adaptive's bands and its fence stopped barring model functions; decision 38 noted the same day at Phase 4b's close-out (the registry it describes); decisions 1, 9 and 13 noted the same day (`ADAPTIVE_ASHRAE_INFO` shipped without `offsets`); decision 39 added 2026-09-28 when the switch into operative entry took the model's standard (Phase 4b ticket 11); decision 37 amended and decision 39 noted the same day when the operative marker took the library's `t_o` (Phase 4b ticket 12); decisions 32 and 33 amended and decision 40 added the same day from the review after Phase 4b (`.scratch/review-after-4b/decisions.md`, Proposals 1 to 3); decisions 10, 31 and 37 noted, decision 29 amended, decisions 41 and 42 added and one Consequences bullet amended and one noted the same day from the same review (Proposals 12 to 23); decision 6 amended the same day when the ISO 7730 pin moved to 2025 (same review, Proposal 27); decision 43 added the same day when the address reached the session through the router's after-load hook (same review, Proposal 26); decision 24 amended the same day when the temporary library's tests took the library's imports and dropped their module mock (same review, Proposal 34); decision 4 noted the same day when the air-speed warning took the relative air speed's label (same review, Proposal 31); decision 8 noted the same day when PMV (ASHRAE 55)'s table took its `compliance` as Yes or No (same review, Proposal 29); decision 7 noted the same day when a classifier longer than the palette started to throw (same review, Proposal 32); decision 8 noted the same day when the stress category's label became "Thermal stress category" (same review, Proposal 33); decision 37 noted the same day when a polygons chart answered hover through a hover grid (same review, ticket 32); decision 44 added the same day when the zone legend's limit took the number formatter (same review, Proposal 25); decision 45 added the same day when humidity ratio took a display unit that tells its values apart (same review, Proposal 24); decision 46 added and decision 32 amended the same day when relative humidity was bounded 0 to 100 by its quantity kind (same review, Proposal 30); decision 41 amended the same day when its spelling was widened to the names the code has (same review, Proposal 36); decision 48 added and decision 3 revised the same day when whether a model takes the relative air speed was read from its model info (same review, round 16); decision 47 added and decisions 32 and 37 noted the same day when the slot took its own module in core (same review, round 16); decision 47 noted 2026-09-29 when the slot's two entries became read-only outside the class, and its module's reach narrowed to what the code holds (`.scratch/slot-shape/` ticket 08); decisions 23 and 32 noted the same day when `outOfRangeInputs` became `outOfRangeQuantities` (review after Phase 4b, round 17); decision 37 noted the same day when `ChartDeclaration` and its members became `DeclaredChart` and `Declared…Chart` (same review, round 17); decision 49 added the same day from the Phase 4c grilling, when atmospheric pressure became session state held in pascals (`.scratch/atmospheric-pressure/spec.md`), and decision 45 amended with it, when the psychrometric chart's humidity-ratio axis followed the pressure; decision 49 noted the same day at Phase 4c's close-out, where two of its sentences said more than the code (`.scratch/atmospheric-pressure/` ticket 05); decisions 50 to 53 added the same day from Compare's grilling, ahead of the code (Compare without a baseline, the session's entry mode, a gate per slot and one question per switch, no pressure-dependent bound at a pressure out of range), amending decisions 32, 33, 46, 47 and 49; decision 29 amended and decision 50 noted 2026-09-30 when three compared slots' scans were measured and v1 stayed synchronous (`.scratch/compare/` ticket 01); decisions 50 to 53 noted the same day at Compare's close-out, for the sentences written ahead of the code that said more than it, or less (`.scratch/compare/` ticket 09); decision 54 added 2026-09-30 from the grilling of `.scratch/activity-adjusted-inputs/` 01 and 02, ahead of the code (an activity-adjusted input is an entry group with two entry modes; the clothing correction is the standard's rule; the library's two clothing corrections first), with decision 48 revised and decision 51 amended (the link writes the entry modes once) the same day; decision 54 revised again 2026-09-30 from the third grilling of that folder, ahead of its tickets 08 and 09 (the ISO clothing correction at every metabolic rate; one converted-bound rule for both activity-adjusted groups; both groups invert on the switch back), with decisions 32 and 46 noted the same day; decision 55 added 2026-10-01 with the user after that folder's ticket 09, ahead of the code (a slot holds the number its row shows, at most two decimals in the displayed unit), amending ADR-0001 §4.6, with decisions 32, 39, 45, 46 and 54 noted the same day; decision 56 added 2026-10-01 with the user, the same day, withdrawing decision 55 before its tickets 03 to 06 landed (two decimals are the app's one precision: state stays full-precision SI, the gate compares at the formatter's precision in the SI display unit, a test of a shown number asserts at it), restoring ADR-0001 §4.6, with decision 55's five notes marked withdrawn the same day; decision 56 revised the same day (rule 3: a range end steps one shown digit inward where typing it back would be stopped) and noted the same day at its close-out (`.scratch/one-precision/` ticket 06), for the sentences written ahead of the code that said more than it, with its last sentence naming that folder's commits, decision 55's five withdrawn notes pointing at the commits that built them, and the first Consequences bullet amended; decisions 32, 48, 51 and 54 noted 2026-10-01 at the close-out of `.scratch/activity-adjusted-inputs/` (ticket 05), for the sentences written ahead of the code that say more or less than it; decisions 57 to 60 added 2026-10-01 from the grilling of Phase 5 item 3, ahead of the code (pages, the page decides what the charts paint, the Band list, the palette table), with decisions 8, 27, 31, 37, 51, 52 and 53 noted, revised or amended the same day; decision 61 added 2026-10-02 from the grilling of `.scratch/explore/` ticket 08's open point 1, ahead of the code (every chart not declared polygons is one scan, contoured; the scanned output is the model's), revised in place the same day before its first ticket landed, with decisions 24, 27, 29, 37, 58 and 59 amended, revised or noted the same day; decisions 7, 31, 53 and 57 to 61 noted and one Consequences bullet amended 2026-10-02 at the close-out of `.scratch/explore/` and `.scratch/one-scan/` (`.scratch/explore/` ticket 09), for the sentences written ahead of the code that say more or other than it; decision 62 added 2026-10-02 from the grilling of three chart changes, ahead of the code (the adaptive chart its own type and builder, the declaration hands limit lines, one drawing order from shared fills and outlines), with decisions 27, 37 and 61 amended the same day; decisions 27, 37, 38, 58, 61 and 62 noted 2026-10-06 at the close-out of `.scratch/three-chart-types/` (ticket 06), for the sentences written ahead of the code that say more or other than it; decision 63 added 2026-10-06 from the grilling of Phase 5 item 4, ahead of the code (the tab keeps its session, a share link carries what one page is computed from, one text for both, Reset), with decisions 32, 49, 50, 57 and 59 amended the same day; decision 63 amended the same day at `.scratch/share-link/` ticket 02 (a value, option or entry group a text lacks starts at its default, a key the app does not read is dropped, and a link that needed either says so); decisions 57 and 63 noted 2026-10-06 at the close-out of `.scratch/share-link/` (ticket 07), for the sentences written ahead of the code that say more or other than it; decision 64 added 2026-10-07 from the grilling of Phase 5 item 5, ahead of the code (an image is a figure built for the file from the page's `ChartSpec`, in two printed sizes, as PNG and SVG, with an input summary of what its chart is computed from); decision 64 revised the same day at its spec (the Input summary reads the runs alone; four of the spec's choices recorded) and noted the same day at the close-out of `.scratch/image-export/` (ticket 07), for the sentences written ahead of the code that say more or other than it; decisions 65 to 70 added 2026-10-08 from the grilling of Phase 5c, ahead of the code (appearance in tokens, primitives and layout components; one palette; the page; an entry mode on its row; several slots' Comfort zones as outlines; the result table's overflow rules), with decisions 49, 50, 51, 59, 60, 62, 63 and 64 amended or noted the same day; decision 71 added 2026-10-08 with the user, the same day, withdrawing decision 69 after its ticket 05 landed (Comfort zones are nested fills however many slots a chart draws, the outermost no fainter than 0.2), with decisions 50 and 62's amendments of that day marked withdrawn; decisions 36, 63 and 73 revised 2026-10-12 from the shell's second grilling, after `.scratch/shell/` tickets 01 to 10 and ahead of the code (an option stands where its declaration lists it among the inputs; a model-less address opens the page the tab kept; one radius on every control, the header's mark to the tool's root, a view row under the chart's heading row, a maximum width on the main area, and the tickets' open points settled); decision 63's revision of that date withdrawn the same day, before its ticket landed, and decision 73's rule 5 revised again (the header's mark is an in-app switch to the default model's address, asked as decision 32 asks); decision 74 added 2026-10-12 from the display-order grilling, after `.scratch/shell/` ticket 13 and ahead of the code (the registry is the one display order, a standard is a family and an edition is the model's, the Explore select grouped by standard, the default model PMV (ASHRAE 55)), with decision 57 revised and decisions 6 and 73 noted the same day; decision 73's rule 10 revised again the same day, before its ticket landed (the sidebar and the main area one frame centred in the window, the bands' contents in it); decisions 36, 59, 63 and 73 noted 2026-10-12 at the close-out of `.scratch/shell/` (ticket 11), decision 73's rule 5 pointer and decision 65's 2026-10-09 revision corrected in place, each marked; decision 74 noted 2026-10-12 at the close-out of `.scratch/display-order/` (ticket 05), for the sentences written ahead of the code that say more or other than it; decision 50 noted 2026-10-12 at the close-out of `.scratch/slot-naming/` (ticket 04), for the sentences written ahead of the code that say more or other than it; decision 75 added 2026-10-12 from the Phase 5b grilling, ahead of the code (three input calculators and no fourth, each a one-shot Apply on the row that opened it, declared on that row, its own inputs quantities, its bounds the library's `_INFO`, one conversion rule for every target, the library ported from pythermalcomfort first), amending ADR-0001 §4.1.5, with decisions 50, 54, 67 and 73 noted the same day; decision 75's rules 4, 5 and 8 revised in place the same day, before any ticket (the fraction kind's bound definitional and app-side; `SOLAR_GAIN_INFO` carries Table C-2's ranges of inputs, two of them stricter than upstream's code, said so; an upstream issue proposing `limit_inputs` for `solar_gain`); decision 75 noted 2026-10-13 when the library work was done, with rules 5, 7 and 8 and one rejected option corrected in place; decision 75's rule 6 revised 2026-10-14 after tickets 01 to 05 (the entry from the Inputs card, a tabbed dialog, the slot chosen in it), decisions 67 and 73 noted; revised again 2026-10-15 after the `prototype/calculator-entry` verdict (one button at the card's foot naming the calculators, a fixed-height dialog with a result dock, several slots by checkboxes), and decision 76 added the same day (a control by the question it answers: switch, segmented group or select, checkboxes), with decisions 36, 50, 65, 67 and 73 noted; decision 75 revised 2026-10-16 (the chair table's condition moves from a caption under the Chairs row into Custom ensemble's method line); decisions 75 and 76 noted the same day at the close-out of `.scratch/input-calculators/` (ticket 06), for the sentences written ahead of the code that say more or other than it, with decision 12 noted for the lint exception; decision 77 added 2026-10-17 in the grilling of the chart audit (`.scratch/chart-verification/audit.md`: a Comfort zone is what the standard accepts, the compliance column reads "—" under a violation, Adaptive's bands are the library's acceptable set, Heat Index's axis starts at 27 °C), with decisions 8, 61 and 62 amended and decisions 5, 31, 51, 57, 59 and 61 noted; decision 78 added 2026-10-18 in the grilling of the region engine (`.scratch/chart-verification/region-engine-notes.md`: a scan's Comfort zones and Bands are traced in core, a limit interpolated and a bound bisected), with decisions 27, 61, 62, 71 and 77 amended; decisions 77 and 78 noted 2026-10-19 at the close-out of `.scratch/chart-verification/` (ticket 06), for the sentences written ahead of the code that say more or other than it; decisions 79 to 81 added 2026-10-19 from the standard check of three chart findings, ahead of the code (`.scratch/chart-verification/standard-check-notes.md`: where the library, pythermalcomfort and the deployed tool disagree the pinned edition's text decides, then the chronology; ISO 7730's category bins per edition; ASHRAE 55's air-speed rule without local control checks the average air speed, which `pmv_ppd_ashrae` takes as `v`), with decision 77 rule 3 (Adaptive's bands the step), decision 62 and the Consequences' air-speed bullet amended, and decisions 4, 31, 54 and 77 noted or amended; decision 82 added 2026-10-21 after the library's scope reset (the app follows the library's values until a pythermalcomfort release), amending decision 79, noting decision 80, and withdrawing decision 81 and the amendments of 2026-10-19 on decisions 4, 54, 62 and 77 and on the Consequences; decision 82 noted the same day at its close-out; decision 83 added 2026-10-21 (applicability reported in one summary in the Results card, at two levels), noting decisions 33, 64 and 77 and revising decision 73 rule 9; decision 5 noted 2026-10-22 (the declared axis ranges are demonstration values: the deployed tool's where it holds what may be entered, else what may be entered, `hr` the exception), with decision 54's 2026-09-30 revision noted on PMV (ISO 7730)'s air-speed range; decision 83 noted the same day after `.scratch/applicability-display/` ticket 02 (the first level headed "Not calculated, outside these limits:", each level's lines one list, the sentence on the result after it), and again after ticket 08 (rule 4 withdrawn but for its last sentence: the summary is two static alerts), and again the same day (rule 1's line one sentence and not in the Image; rule 3's input-row icon withdrawn); decision 83 noted the same day at the close-out of `.scratch/applicability-display/` (ticket 07), for the sentences written ahead of the code that say less or other than it, with decision 64's note of 2026-10-21 withdrawn and decision 77's corrected in place; decision 85 added 2026-10-28 from the grilling of the result table (a classified output a column of `table` and its category a Band badge, labels abbreviated and without a standard's name, a violation an amber icon once per row), amending decisions 8, 66, 83 and 84 and the Consequences' third sanctioned read; decision 85 amended the same day after tickets 01 to 04 (the Input column in both Compare states, equal shares for the value columns, the heading cell's height), with decisions 50 and 70 amended; decision 85 noted the same day at the close-out of `.scratch/result-table/` (ticket 05), rule 5's accessible name checked in Chromium and the amendment's "does not shift" found to hold for the Input column but not for the value columns, rule 5 corrected in place; decision 86 added 2026-10-28 from the edition grilling (a standard is one edition, named with its year where the standard is named, and the result table's caption goes), revising decision 74 rules 2, 3 and 4 and withdrawing decision 6's pin and decision 25's edition pick; decision 86 noted 2026-10-29 at the close-out of `.scratch/edition/` (ticket 04), for the sentences that say less or other than the code, with decision 6's note of 2026-10-12 withdrawn in part and decision 67 noted; decision 87 added 2026-10-29 from the shell grilling (the sidebar collapses by the user's hand alone, a desktop keeps two columns and scrolls sideways before it shrinks the plot, the chart type a select, the sidebar's groups headings, the pressure in kPa, the entry-mode button "Change"), revising decisions 49, 67, 72, 73, 76, 84 and 85; decision 87 noted the same day at the close-out of `.scratch/shell-review/` (ticket 09), its two estimates measured and the sentences that say less or other than the code recorded, with ADR-0001's sentences on the three columns and the chart picker noted; decision 88 added 2026-10-29 from the link grilling (the text deflated by `fflate`, the kept text with it, `v1z.` withdrawn, a text taken only where it reads back as written, a link holding a value past its bound refused), revising decision 63 rules 1, 6 and 9 and withdrawing its amendment of 2026-10-06, and revising decision 84 rule 4 for a link; decision 88 noted the same day at the close-out of `.scratch/link/` (ticket 05), its lengths measured and the sentences that say less or other than the code recorded, with ADR-0001's Links row, its decision-84 note and §4.8 noted; decision 88 noted again the same day after a code review (rule 4 judged on the session a text reads, not its bytes; Reset bands no longer a second default); decision 89 added 2026-11-02 from the grilling of the frontend review's round 2 (links to other sites in a new tab and Documentation on `rewrite/v1` until the merge, the legend above a plot that fills the card, the Image's plot 4:3 in a single column and 16:9 in a double one, the chart type in the heading row, the humidity ratio on the right, Slot offsets, ISO 7730's temperatures drawn to 30 °C), revising decisions 5, 50, 64, 67, 73 and 87; decision 89 noted the same day at the close-out of `.scratch/frontend-review-round-2/` (ticket 08), naming its commits and the sentences that say more or other than the code, rule 8's cut among them, with decisions 83's and 87's notes on the legend under the plot and decision 5's note on ISO 7730's 30 °C cut read through it and ADR-0001's §4.4 legend rules, acceptance criterion 7 and §5's `--plot-width` noted; decision 89 rule 8 revised 2026-11-03 from the grilling of its close-out's open points (a Slot offset the app's one rule, each held value moved by a twentieth of its axis range per slot, no model declaring any), with decision 50 noted; that revision noted the same day at the close-out of `.scratch/slot-offsets/` (ticket 03), naming its commits and where it says other than the code, its humidity cut near saturation withdrawn; decision 90 added 2026-11-05 from the grilling of the move onto jsthermalcomfort's `v2-typescript` branch, ahead of the code (the lock on the branch, what the app reads off the model info, the temporary library as the library's helpers, Adaptive's bands kept on the model), with decisions 24 and 75 revised and decision 77 noted; decision 90 noted the same day at the close-out of `.scratch/library-v2-typescript/` (ticket 06), naming its commits and the sentences that say more or other than the code, with ADR-0001's two notes naming `t_o` noted; decision 90 amended the same day (rule 8 narrowed to the `warnings` read, `resultValue`'s one cast kept; rule 7 kept, B32 and B33 bugs against it); decision 92 added 2026-11-10 from the grilling of the library session's handoff (`.scratch/library-2.0.0-next.1-2026-11-10.md`) and built the same day (the exact published version `2.0.0-next.1` in place of the branch, no `allow-git`), with decision 90 rule 1 revised
+- Status: accepted (2026-09-13, decision taken with the project lead; details settled the same day); amended 2026-09-15 after the migration landed (decision 9 revised; decisions 15–19 recorded from the migration spec); decision 20 added 2026-09-15 while closing Phase 3.6 (presets); decisions 21–26 added 2026-09-17 from the library-boundary audit (`.scratch/library-boundary/spec.md`; 21 restated the same evening when the temporary library was decided); decisions 22 and 23 revised 2026-09-19 (integration branch retired, no PRs; what the `warnings` field shipped as); decisions 27–31 added 2026-09-21 from the grilling session on the Worker boundary and the band editor (`.scratch/numeric-scan-and-model-name/spec.md`); decision 27 revised 2026-09-22 when that spec landed (one constraint contour per Band; how `bands` is spelled); decisions 32–35 added 2026-09-22 from the grilling session on the four tickets that spec's close-out left behind (switching models, what the gate freezes, the shape of `run`, the unrounded `run`), with decisions 3 and 27 revised the same day; decision 32 revised 2026-09-22 when the model-switch feature landed (every in-app way of switching asks, not only the select; where the rehearsal lives); decision 36 added 2026-09-23 from the Phase 4b grilling (`.scratch/phase-4b/spec.md`) when the option contract landed, revising decision 34; decisions 34 and 36 revised 2026-09-25 when the app moved onto the library's params objects (`.scratch/library-v2-migration/`), and decision 30 the same day when it read the model's name from the model info, and decision 24 the same day when the zone solver took one params object, and decisions 8 and 31 the same day when the PMV (ISO 7730) page drew categories A, B and C; decision 35 revised 2026-09-26 at that pass's close-out, when `utci`'s `round_output` closed its upstream gap, and decision 3 the same day to point at decisions 30 and 34's notes; decision 37 added 2026-09-27 when the dynamic chart split into a scanned and a polygons shape, amending decision 27; decision 38 added the same day when the registry-wide tests were restated for a model with no scanned output and gained the silence test, amending decision 35; decision 24 revised the same day when the temporary library drew Adaptive's bands and its fence stopped barring model functions; decision 38 noted the same day at Phase 4b's close-out (the registry it describes); decisions 1, 9 and 13 noted the same day (`ADAPTIVE_ASHRAE_INFO` shipped without `offsets`); decision 39 added 2026-09-28 when the switch into operative entry took the model's standard (Phase 4b ticket 11); decision 37 amended and decision 39 noted the same day when the operative marker took the library's `t_o` (Phase 4b ticket 12); decisions 32 and 33 amended and decision 40 added the same day from the review after Phase 4b (`.scratch/review-after-4b/decisions.md`, Proposals 1 to 3); decisions 10, 31 and 37 noted, decision 29 amended, decisions 41 and 42 added and one Consequences bullet amended and one noted the same day from the same review (Proposals 12 to 23); decision 6 amended the same day when the ISO 7730 pin moved to 2025 (same review, Proposal 27); decision 43 added the same day when the address reached the session through the router's after-load hook (same review, Proposal 26); decision 24 amended the same day when the temporary library's tests took the library's imports and dropped their module mock (same review, Proposal 34); decision 4 noted the same day when the air-speed warning took the relative air speed's label (same review, Proposal 31); decision 8 noted the same day when PMV (ASHRAE 55)'s table took its `compliance` as Yes or No (same review, Proposal 29); decision 7 noted the same day when a classifier longer than the palette started to throw (same review, Proposal 32); decision 8 noted the same day when the stress category's label became "Thermal stress category" (same review, Proposal 33); decision 37 noted the same day when a polygons chart answered hover through a hover grid (same review, ticket 32); decision 44 added the same day when the zone legend's limit took the number formatter (same review, Proposal 25); decision 45 added the same day when humidity ratio took a display unit that tells its values apart (same review, Proposal 24); decision 46 added and decision 32 amended the same day when relative humidity was bounded 0 to 100 by its quantity kind (same review, Proposal 30); decision 41 amended the same day when its spelling was widened to the names the code has (same review, Proposal 36); decision 48 added and decision 3 revised the same day when whether a model takes the relative air speed was read from its model info (same review, round 16); decision 47 added and decisions 32 and 37 noted the same day when the slot took its own module in core (same review, round 16); decision 47 noted 2026-09-29 when the slot's two entries became read-only outside the class, and its module's reach narrowed to what the code holds (`.scratch/slot-shape/` ticket 08); decisions 23 and 32 noted the same day when `outOfRangeInputs` became `outOfRangeQuantities` (review after Phase 4b, round 17); decision 37 noted the same day when `ChartDeclaration` and its members became `DeclaredChart` and `Declared…Chart` (same review, round 17); decision 49 added the same day from the Phase 4c grilling, when atmospheric pressure became session state held in pascals (`.scratch/atmospheric-pressure/spec.md`), and decision 45 amended with it, when the psychrometric chart's humidity-ratio axis followed the pressure; decision 49 noted the same day at Phase 4c's close-out, where two of its sentences said more than the code (`.scratch/atmospheric-pressure/` ticket 05); decisions 50 to 53 added the same day from Compare's grilling, ahead of the code (Compare without a baseline, the session's entry mode, a gate per slot and one question per switch, no pressure-dependent bound at a pressure out of range), amending decisions 32, 33, 46, 47 and 49; decision 29 amended and decision 50 noted 2026-09-30 when three compared slots' scans were measured and v1 stayed synchronous (`.scratch/compare/` ticket 01); decisions 50 to 53 noted the same day at Compare's close-out, for the sentences written ahead of the code that said more than it, or less (`.scratch/compare/` ticket 09); decision 54 added 2026-09-30 from the grilling of `.scratch/activity-adjusted-inputs/` 01 and 02, ahead of the code (an activity-adjusted input is an entry group with two entry modes; the clothing correction is the standard's rule; the library's two clothing corrections first), with decision 48 revised and decision 51 amended (the link writes the entry modes once) the same day; decision 54 revised again 2026-09-30 from the third grilling of that folder, ahead of its tickets 08 and 09 (the ISO clothing correction at every metabolic rate; one converted-bound rule for both activity-adjusted groups; both groups invert on the switch back), with decisions 32 and 46 noted the same day; decision 55 added 2026-10-01 with the user after that folder's ticket 09, ahead of the code (a slot holds the number its row shows, at most two decimals in the displayed unit), amending ADR-0001 §4.6, with decisions 32, 39, 45, 46 and 54 noted the same day; decision 56 added 2026-10-01 with the user, the same day, withdrawing decision 55 before its tickets 03 to 06 landed (two decimals are the app's one precision: state stays full-precision SI, the gate compares at the formatter's precision in the SI display unit, a test of a shown number asserts at it), restoring ADR-0001 §4.6, with decision 55's five notes marked withdrawn the same day; decision 56 revised the same day (rule 3: a range end steps one shown digit inward where typing it back would be stopped) and noted the same day at its close-out (`.scratch/one-precision/` ticket 06), for the sentences written ahead of the code that said more than it, with its last sentence naming that folder's commits, decision 55's five withdrawn notes pointing at the commits that built them, and the first Consequences bullet amended; decisions 32, 48, 51 and 54 noted 2026-10-01 at the close-out of `.scratch/activity-adjusted-inputs/` (ticket 05), for the sentences written ahead of the code that say more or less than it; decisions 57 to 60 added 2026-10-01 from the grilling of Phase 5 item 3, ahead of the code (pages, the page decides what the charts paint, the Band list, the palette table), with decisions 8, 27, 31, 37, 51, 52 and 53 noted, revised or amended the same day; decision 61 added 2026-10-02 from the grilling of `.scratch/explore/` ticket 08's open point 1, ahead of the code (every chart not declared polygons is one scan, contoured; the scanned output is the model's), revised in place the same day before its first ticket landed, with decisions 24, 27, 29, 37, 58 and 59 amended, revised or noted the same day; decisions 7, 31, 53 and 57 to 61 noted and one Consequences bullet amended 2026-10-02 at the close-out of `.scratch/explore/` and `.scratch/one-scan/` (`.scratch/explore/` ticket 09), for the sentences written ahead of the code that say more or other than it; decision 62 added 2026-10-02 from the grilling of three chart changes, ahead of the code (the adaptive chart its own type and builder, the declaration hands limit lines, one drawing order from shared fills and outlines), with decisions 27, 37 and 61 amended the same day; decisions 27, 37, 38, 58, 61 and 62 noted 2026-10-06 at the close-out of `.scratch/three-chart-types/` (ticket 06), for the sentences written ahead of the code that say more or other than it; decision 63 added 2026-10-06 from the grilling of Phase 5 item 4, ahead of the code (the tab keeps its session, a share link carries what one page is computed from, one text for both, Reset), with decisions 32, 49, 50, 57 and 59 amended the same day; decision 63 amended the same day at `.scratch/share-link/` ticket 02 (a value, option or entry group a text lacks starts at its default, a key the app does not read is dropped, and a link that needed either says so); decisions 57 and 63 noted 2026-10-06 at the close-out of `.scratch/share-link/` (ticket 07), for the sentences written ahead of the code that say more or other than it; decision 64 added 2026-10-07 from the grilling of Phase 5 item 5, ahead of the code (an image is a figure built for the file from the page's `ChartSpec`, in two printed sizes, as PNG and SVG, with an input summary of what its chart is computed from); decision 64 revised the same day at its spec (the Input summary reads the runs alone; four of the spec's choices recorded) and noted the same day at the close-out of `.scratch/image-export/` (ticket 07), for the sentences written ahead of the code that say more or other than it; decisions 65 to 70 added 2026-10-08 from the grilling of Phase 5c, ahead of the code (appearance in tokens, primitives and layout components; one palette; the page; an entry mode on its row; several slots' Comfort zones as outlines; the result table's overflow rules), with decisions 49, 50, 51, 59, 60, 62, 63 and 64 amended or noted the same day; decision 71 added 2026-10-08 with the user, the same day, withdrawing decision 69 after its ticket 05 landed (Comfort zones are nested fills however many slots a chart draws, the outermost no fainter than 0.2), with decisions 50 and 62's amendments of that day marked withdrawn; decisions 36, 63 and 73 revised 2026-10-12 from the shell's second grilling, after `.scratch/shell/` tickets 01 to 10 and ahead of the code (an option stands where its declaration lists it among the inputs; a model-less address opens the page the tab kept; one radius on every control, the header's mark to the tool's root, a view row under the chart's heading row, a maximum width on the main area, and the tickets' open points settled); decision 63's revision of that date withdrawn the same day, before its ticket landed, and decision 73's rule 5 revised again (the header's mark is an in-app switch to the default model's address, asked as decision 32 asks); decision 74 added 2026-10-12 from the display-order grilling, after `.scratch/shell/` ticket 13 and ahead of the code (the registry is the one display order, a standard is a family and an edition is the model's, the Explore select grouped by standard, the default model PMV (ASHRAE 55)), with decision 57 revised and decisions 6 and 73 noted the same day; decision 73's rule 10 revised again the same day, before its ticket landed (the sidebar and the main area one frame centred in the window, the bands' contents in it); decisions 36, 59, 63 and 73 noted 2026-10-12 at the close-out of `.scratch/shell/` (ticket 11), decision 73's rule 5 pointer and decision 65's 2026-10-09 revision corrected in place, each marked; decision 74 noted 2026-10-12 at the close-out of `.scratch/display-order/` (ticket 05), for the sentences written ahead of the code that say more or other than it; decision 50 noted 2026-10-12 at the close-out of `.scratch/slot-naming/` (ticket 04), for the sentences written ahead of the code that say more or other than it; decision 75 added 2026-10-12 from the Phase 5b grilling, ahead of the code (three input calculators and no fourth, each a one-shot Apply on the row that opened it, declared on that row, its own inputs quantities, its bounds the library's `_INFO`, one conversion rule for every target, the library ported from pythermalcomfort first), amending ADR-0001 §4.1.5, with decisions 50, 54, 67 and 73 noted the same day; decision 75's rules 4, 5 and 8 revised in place the same day, before any ticket (the fraction kind's bound definitional and app-side; `SOLAR_GAIN_INFO` carries Table C-2's ranges of inputs, two of them stricter than upstream's code, said so; an upstream issue proposing `limit_inputs` for `solar_gain`); decision 75 noted 2026-10-13 when the library work was done, with rules 5, 7 and 8 and one rejected option corrected in place; decision 75's rule 6 revised 2026-10-14 after tickets 01 to 05 (the entry from the Inputs card, a tabbed dialog, the slot chosen in it), decisions 67 and 73 noted; revised again 2026-10-15 after the `prototype/calculator-entry` verdict (one button at the card's foot naming the calculators, a fixed-height dialog with a result dock, several slots by checkboxes), and decision 76 added the same day (a control by the question it answers: switch, segmented group or select, checkboxes), with decisions 36, 50, 65, 67 and 73 noted; decision 75 revised 2026-10-16 (the chair table's condition moves from a caption under the Chairs row into Custom ensemble's method line); decisions 75 and 76 noted the same day at the close-out of `.scratch/input-calculators/` (ticket 06), for the sentences written ahead of the code that say more or other than it, with decision 12 noted for the lint exception; decision 77 added 2026-10-17 in the grilling of the chart audit (`.scratch/chart-verification/audit.md`: a Comfort zone is what the standard accepts, the compliance column reads "—" under a violation, Adaptive's bands are the library's acceptable set, Heat Index's axis starts at 27 °C), with decisions 8, 61 and 62 amended and decisions 5, 31, 51, 57, 59 and 61 noted; decision 78 added 2026-10-18 in the grilling of the region engine (`.scratch/chart-verification/region-engine-notes.md`: a scan's Comfort zones and Bands are traced in core, a limit interpolated and a bound bisected), with decisions 27, 61, 62, 71 and 77 amended; decisions 77 and 78 noted 2026-10-19 at the close-out of `.scratch/chart-verification/` (ticket 06), for the sentences written ahead of the code that say more or other than it; decisions 79 to 81 added 2026-10-19 from the standard check of three chart findings, ahead of the code (`.scratch/chart-verification/standard-check-notes.md`: where the library, pythermalcomfort and the deployed tool disagree the pinned edition's text decides, then the chronology; ISO 7730's category bins per edition; ASHRAE 55's air-speed rule without local control checks the average air speed, which `pmv_ppd_ashrae` takes as `v`), with decision 77 rule 3 (Adaptive's bands the step), decision 62 and the Consequences' air-speed bullet amended, and decisions 4, 31, 54 and 77 noted or amended; decision 82 added 2026-10-21 after the library's scope reset (the app follows the library's values until a pythermalcomfort release), amending decision 79, noting decision 80, and withdrawing decision 81 and the amendments of 2026-10-19 on decisions 4, 54, 62 and 77 and on the Consequences; decision 82 noted the same day at its close-out; decision 83 added 2026-10-21 (applicability reported in one summary in the Results card, at two levels), noting decisions 33, 64 and 77 and revising decision 73 rule 9; decision 5 noted 2026-10-22 (the declared axis ranges are demonstration values: the deployed tool's where it holds what may be entered, else what may be entered, `hr` the exception), with decision 54's 2026-09-30 revision noted on PMV (ISO 7730)'s air-speed range; decision 83 noted the same day after `.scratch/applicability-display/` ticket 02 (the first level headed "Not calculated, outside these limits:", each level's lines one list, the sentence on the result after it), and again after ticket 08 (rule 4 withdrawn but for its last sentence: the summary is two static alerts), and again the same day (rule 1's line one sentence and not in the Image; rule 3's input-row icon withdrawn); decision 83 noted the same day at the close-out of `.scratch/applicability-display/` (ticket 07), for the sentences written ahead of the code that say less or other than it, with decision 64's note of 2026-10-21 withdrawn and decision 77's corrected in place; decision 85 added 2026-10-28 from the grilling of the result table (a classified output a column of `table` and its category a Band badge, labels abbreviated and without a standard's name, a violation an amber icon once per row), amending decisions 8, 66, 83 and 84 and the Consequences' third sanctioned read; decision 85 amended the same day after tickets 01 to 04 (the Input column in both Compare states, equal shares for the value columns, the heading cell's height), with decisions 50 and 70 amended; decision 85 noted the same day at the close-out of `.scratch/result-table/` (ticket 05), rule 5's accessible name checked in Chromium and the amendment's "does not shift" found to hold for the Input column but not for the value columns, rule 5 corrected in place; decision 86 added 2026-10-28 from the edition grilling (a standard is one edition, named with its year where the standard is named, and the result table's caption goes), revising decision 74 rules 2, 3 and 4 and withdrawing decision 6's pin and decision 25's edition pick; decision 86 noted 2026-10-29 at the close-out of `.scratch/edition/` (ticket 04), for the sentences that say less or other than the code, with decision 6's note of 2026-10-12 withdrawn in part and decision 67 noted; decision 87 added 2026-10-29 from the shell grilling (the sidebar collapses by the user's hand alone, a desktop keeps two columns and scrolls sideways before it shrinks the plot, the chart type a select, the sidebar's groups headings, the pressure in kPa, the entry-mode button "Change"), revising decisions 49, 67, 72, 73, 76, 84 and 85; decision 87 noted the same day at the close-out of `.scratch/shell-review/` (ticket 09), its two estimates measured and the sentences that say less or other than the code recorded, with ADR-0001's sentences on the three columns and the chart picker noted; decision 88 added 2026-10-29 from the link grilling (the text deflated by `fflate`, the kept text with it, `v1z.` withdrawn, a text taken only where it reads back as written, a link holding a value past its bound refused), revising decision 63 rules 1, 6 and 9 and withdrawing its amendment of 2026-10-06, and revising decision 84 rule 4 for a link; decision 88 noted the same day at the close-out of `.scratch/link/` (ticket 05), its lengths measured and the sentences that say less or other than the code recorded, with ADR-0001's Links row, its decision-84 note and §4.8 noted; decision 88 noted again the same day after a code review (rule 4 judged on the session a text reads, not its bytes; Reset bands no longer a second default); decision 89 added 2026-11-02 from the grilling of the frontend review's round 2 (links to other sites in a new tab and Documentation on `rewrite/v1` until the merge, the legend above a plot that fills the card, the Image's plot 4:3 in a single column and 16:9 in a double one, the chart type in the heading row, the humidity ratio on the right, Slot offsets, ISO 7730's temperatures drawn to 30 °C), revising decisions 5, 50, 64, 67, 73 and 87; decision 89 noted the same day at the close-out of `.scratch/frontend-review-round-2/` (ticket 08), naming its commits and the sentences that say more or other than the code, rule 8's cut among them, with decisions 83's and 87's notes on the legend under the plot and decision 5's note on ISO 7730's 30 °C cut read through it and ADR-0001's §4.4 legend rules, acceptance criterion 7 and §5's `--plot-width` noted; decision 89 rule 8 revised 2026-11-03 from the grilling of its close-out's open points (a Slot offset the app's one rule, each held value moved by a twentieth of its axis range per slot, no model declaring any), with decision 50 noted; that revision noted the same day at the close-out of `.scratch/slot-offsets/` (ticket 03), naming its commits and where it says other than the code, its humidity cut near saturation withdrawn; decision 90 added 2026-11-05 from the grilling of the move onto jsthermalcomfort's `v2-typescript` branch, ahead of the code (the lock on the branch, what the app reads off the model info, the temporary library as the library's helpers, Adaptive's bands kept on the model), with decisions 24 and 75 revised and decision 77 noted; decision 90 noted the same day at the close-out of `.scratch/library-v2-typescript/` (ticket 06), naming its commits and the sentences that say more or other than the code, with ADR-0001's two notes naming `t_o` noted; decision 90 amended the same day (rule 8 narrowed to the `warnings` read, `resultValue`'s one cast kept; rule 7 kept, B32 and B33 bugs against it); decision 92 added 2026-11-10 from the grilling of the library session's handoff (`.scratch/library-2.0.0-next.1-2026-11-10.md`) and built the same day (the exact published version `2.0.0-next.1` in place of the branch, no `allow-git`), with decision 90 rule 1 revised; decision 90's close-out note 6 revised 2026-11-23 when `v_relative_inverse` took a NaN check of its own (`6bc236a`); decision 93 added 2026-11-23 from the grilling of the frontend review's round 2 remaining items, ahead of the code (an entered air speed or clothing insulation held to the model's row, a cell a Comfort zone leaves out explained on hover, slot 1 in ink, the legend's groups separated, a scan without a classified output, a Standard page without a chart, an Option that is a choice, five models), with decisions 5, 27, 34, 54, 57, 61, 66, 84 and 89 revised; decision 93 noted 2026-11-24 at the close-out of `.scratch/frontend-review-round-2-remaining/` (ticket 12), naming its commits and the sentences that say more or other than the code; decision 94 added 2026-11-27 from the grilling after the library moved to `2.0.0-next.4`, ahead of the code (a scan's declared outputs, one declared band for an output without a Classifier, a Band list per output, the Bands dialog that opens by itself, what a link carries, two models), with decisions 27, 59, 61 and 63 revised; decision 94 noted the same day at the close-out of `.scratch/explore-outputs-and-default-band/` (ticket 08), naming its commits and the sentences that say more or other than the code, rule 6's "never over" the Image dialog unbuilt; decision 94's rule 2 revised 2026-11-27 with the user (`.scratch/explore-outputs-follow-up/` ticket 01: an output without a Classifier starts on one band of the interface's neutral grey, `#e2e8f0`), with its close-out's sentence naming `#fecc5c` and its second note's sentence on the sequential rule marked superseded; decision 76 noted 2026-11-27 with the user (`.scratch/explore-outputs-follow-up/` ticket 03: a select's content held to its available height, one rule in `app.css`), and its rule 1 revised the same day (ticket 05: a choice in the Input panel opens the value list, its search box by the list's length); decisions 48 and 94 noted 2026-11-27 with the user (`.scratch/explore-outputs-follow-up/` ticket 06: decision 48's rejected field not brought back, D37; the open questions of decision 94's close-out answered, D26, D33 to D35 and D39 to D41); decisions 76 and 94 noted 2026-11-28 with the user (`.scratch/explore-outputs-follow-up/` tickets 05 and 02: an open choice list highlights its chosen value and scrolls itself to it, never the page; UTCI's quantity label "UTCI"); decision 94 noted 2026-11-28 at the close-out of `.scratch/explore-outputs-follow-up/` (ticket 08), naming its commits, the three fix passes among them, and where tickets 01, 03, 05 and 06's notes say other than the code or less than the rulings; decision 94 noted 2026-11-30 with the user (the review before the merge into `dev`: UTCI's label heads its Result table column too); decision 95 added 2026-12-02 with the user in a grilling, ahead of the code (the temporary library's members move into jsthermalcomfort and the temporary library is retired; revises decisions 21 and 24); decision 95 revised in place the same day after the library session's reply (`.scratch/library-temporary-library-reply-2026-12-02.md`) and `2.0.0-next.5` (`.scratch/library-2.0.0-next.5-2026-12-02.md`): the three inverse functions move into jsthermalcomfort, the two zone functions stay in the app, replaced by one tracer, and rule C of decision 21 tells a number function from chart geometry; decision 62 revised, and the notes on decisions 21 and 24 brought in line
 - Supersedes, in [ADR-0001](0001-architecture.md): §3 (the library column of the boundary table), §4.0 rule 1 (quantities), §4.1 in full, §4.3 (declaration shape), §4.4 (axis ranges), §5 (`core/compute` and the `standard.ts` / `modelDeclaration.ts` lines), §6 ("quantities, models and standards are all imported from the library"), §7 (v1 scope and acceptance criterion 1), §8 (the interface-drift row). ADR-0001 stays as the pre-meeting baseline; it carries "superseded by ADR-0002" markers and is not otherwise edited.
 
 ## Context
@@ -104,6 +104,9 @@ files the main repository still holds as JavaScript, so nothing is cherry-picked
    entry rule gives, declined for the exception above.
    **Revised 2026-11-02 by decision 89 (rule 9).** PMV (ISO 7730) draws `tdb` and `operative_tmp` 10–30 °C, its
    entry bound, no longer one short of the deployed EN page's 36 °C; `tr` stays 10–40.
+   **Revised 2026-11-23 (decision 93, rules 1 and 2).** PMV (ASHRAE 55) draws `clo` and the dynamic clothing insulation
+   0–1.5 clo and PMV (ISO 7730) 0–2: an entered clothing insulation is held to the model's row unconverted, so the axes
+   no longer reach the converted bound's 2.2 and 4 clo. Axis ranges stay plain numbers in each declaration.
 6. **Standards.** Membership is the declaration's `standard: Standard.<id>`, the same constant passed
    as the model argument, so there is one copy. `ModelInfo` has no membership field and the ASHRAE
    model functions take no standard argument, so the declaration line is what supplies it. Display
@@ -283,6 +286,11 @@ Taken 2026-09-17, in the library-boundary audit (spec `.scratch/library-boundary
     and `units_converter` produces fps and atm where the tool shows fpm, kPa and inHg. The operative split
     `tdb = tr = operative_tmp` is an entry convention, not an equation, and stays in `core/libraryInputs.ts`; the humidity
     modes are pairs of library calls.
+    **Revised 2026-12-02 by decision 95 (rule 5).** Rule C reads: a standalone calculation neither library has that
+    returns SI numbers is built in jsthermalcomfort through a handoff, and the app uses it from a prerelease. One that
+    returns chart geometry is app code, reading every number off the library; a number the library holds unexported is
+    asked for as data through a handoff. Where the library session declines a number function, its reply is recorded
+    on the decision and the function is app code.
 22. **Library changes the app needs are made upstream first, on the integration branch.** Decision 14's branch name is
     corrected: the app links `local/comfort-tool-integration` in `../jsthermalcomfort`, a local branch stacked on the tip
     of `feat/v2-typescript-setup` that carries every unmerged change the app consumes. On 2026-09-17: the four humidity
@@ -359,6 +367,11 @@ Taken 2026-09-17, in the library-boundary audit (spec `.scratch/library-boundary
     `@jest/globals`, the library now being on vitest. `clo_dynamic_inverse` becomes two functions, and
     `chart-online.json`, which only the app's test reads, leaves for `core/charts/`. GLOSSARY.md's **Temporary
     library** is corrected: pythermalcomfort draws Adaptive's bands in `AdaptivePlot`, which the library does not port.
+    **Revised 2026-12-02 by decision 95.** "A member may stay for good if the lead keeps the library at
+    pythermalcomfort parity" no longer holds: the three inverse functions move into jsthermalcomfort, in
+    `2.0.0-next.5`, and the two zone functions stay in the app, replaced by one tracer in `core/charts/` (decision 95,
+    rule 1). The temporary library is retired once the app imports the three inverse functions from `jsthermalcomfort`
+    and the tracer has replaced the two zone functions. Until then the rest of this decision stands.
 25. **`_INFO` carries its standards** (upstream, `.scratch/library-boundary/issues/06`). `ModelInfo` gains
     `standards: readonly Standard[]`: every edition the function accepts, the function's default first; the ASHRAE
     functions get a one-element list. A standard is a property a model declares and several models may share, defined
@@ -419,6 +432,10 @@ Taken 2026-09-21, in a grilling session on what the dynamic chart scans and how 
     contiguous top is `contiguousTopOf` (`core/charts/specParts.ts:356`), beside `bandsFor`, which calls it.
     **Amended 2026-10-18 (decision 78).** "The surface is contoured at the edges" is each Band traced by the app over
     its interval and drawn as a filled path, its upper Edge as a line; no Plotly contour is left.
+    **Revised 2026-11-23 (decision 93, rule 8).** `bands` is optional: a model whose scanned output the library does
+    not classify declares `output` alone and starts with a Band list of one uncoloured band.
+    **Revised 2026-11-27 (decision 94, rules 1 and 2).** A scan declares a list of outputs, each with its classified
+    output or, without a Classifier, a default Edge its one coloured band reaches.
 28. **`GRID = 51`.** Amends ADR-0001 §2 "Precision" (100×100). 51 points are 50 intervals, so the SI steps are round
     (0.6 °C, 0.06 met, 2 % rh). One count for every axis rather than a step per quantity: the accuracy that matters is
     on screen and a count gives every axis the same, the cost per chart is fixed (2,601 calls), and no per-quantity
@@ -725,6 +742,8 @@ Taken 2026-09-22, in a grilling session on the four tickets the numeric-scan clo
     other's place, is caught by a registry-wide test on decision 36's recording harness: every quantity key of the
     params object the library received carries the number the values object gave for that quantity. Proven red by
     swapping `tdb` and `tr` in the ISO declaration, which compiles.
+    **Revised 2026-11-23 (decision 93, rule 3).** `wme: 0` leaves the fixed policy: the model files no longer pass it
+    and the library's default applies.
 35. **An unrounded `run` is pinned by its own test.** Amends decision 27, which retired decision 17's rounding rule
     on the strength of the drift test. Measured in ticket 06: with Heat Index at the library's default rounding the
     whole suite stays green, because the probes bisect on whatever `run` returns and land on the rounding step, where
@@ -1074,6 +1093,13 @@ Taken 2026-09-22, in a grilling session on the four tickets the numeric-scan clo
     the second, and `takesRelativeAirSpeed` is the air-speed group's `appliesTo` (`:143`) and the condition the control
     is shown on (`ui/inputs/EntryModeControls.svelte:28`). The registry-wide test of `v` and `met` stands
     (`core/modelDeclaration.test.ts:154`); `met` is also what the switch back to air speed entry inverts at.
+    **Noted 2026-11-27 with the user (`.scratch/explore-outputs-follow-up/` ticket 06; open-points D37).** The
+    rejected option's field is not brought back. Its case came with the sports heat stress risk, which takes `vr` and
+    no `met`, so `v_relative` cannot derive its `vr`; the case is read off the Model info instead (`9ea94e6e`).
+    `hasAirSpeedGroup` (`core/modelDeclaration.ts:549`), `takesRelativeAirSpeed` renamed in `72c413d1`, answers yes
+    only where the info's inputs name both `vr` and `met`, and `underEntryModes` (`core/slot.ts:183`) holds a
+    declared `vr` as entered. The registry-wide test of `v` and `met` now runs under that reader
+    (`core/modelDeclaration.test.ts:266-270`).
 49. **The session holds one atmospheric pressure, in pascals, and no model takes it.** Settles the two conflicts
     ADR-0001 carried into Phase 4c: §4.1.5 lists "Set pressure" among the one-shot input calculators, against §4.5
     and §7.2, and §4.8's example writes `p_atm` in kPa. Decided 2026-09-29 in the Phase 4c grilling
@@ -1658,6 +1684,9 @@ the local `../comfort_tool` checkout:
     clothing insulation to the model's `vr` or dynamic clothing row converted into it: the entry is held to its kind's
     bound alone, and a run past the model's row is a violation on the entered row. An entered `vr` or dynamic clothing
     insulation is held to its row as it is. Both inverses stay, read by the entry-mode switch back.
+    **Revised 2026-11-23 (decision 93, rule 1).** An entered air speed or clothing insulation is held to the model's
+    row for `vr` or `clo`, unconverted; a run past the row after the correction is still a violation on the entered
+    row.
 55. **A slot holds the number its row shows: at most two decimals in the displayed unit.** *Withdrawn 2026-10-01 by
     decision 56, before its tickets 03 to 06 landed; kept as written for the record.* Taken 2026-10-01 with the
     user after `.scratch/activity-adjusted-inputs/` ticket 09, ahead of the code. Amends ADR-0001 §4.6 ("the stored
@@ -1848,6 +1877,8 @@ notes under decisions 51 and 53:
     zone per step of one varied input and the inner and outer temperature range, has no counterpart in the app. It is
     scheduled, a grilling of its own after the remaining models and before Phase 6 (the rewrite plan's order of this
     date).
+    **Revised 2026-11-23 (decision 93, rules 12 and 13).** Rule 6: `phs` is registered in the frontend review's round
+    2, with a Standard page and an Explore page; Time-series stays in v1 as Phase 5d, PHS its first model.
 58. **The page decides what the charts paint: Standard paints Comfort zones on every chart, Explore paints Bands on
     every chart, and a spec builder is told which by being given a Band list or not.** Revises decision 31's split,
     extending it to the psychrometric chart, and amends decisions 27 and 37. Rules. (1) On Standard the dynamic
@@ -1944,6 +1975,8 @@ notes under decisions 51 and 53:
     last line.
     **Noted 2026-10-27 (decision 84 rule 6).** An edit is no longer effective at once: the Bands dialog edits a copy,
     written by Apply and discarded by Close.
+    **Revised 2026-11-27 (decision 94, rules 3 and 4).** One Band list per output a model's scan declares, not one
+    per model, and never fewer than one band.
 60. **A classifier's colours come from a palette table keyed by the classifier object, one colour family per
     classifier read at its band count; the colours are ColorBrewer's, copied, not a dependency.** Closes `P004`,
     ticket 17's note on the "none" swatch and `.scratch/compliance-column/` 01 and 02; amends decision 8 and
@@ -2098,6 +2131,11 @@ notes under decisions 51 and 53:
     fallback to the cell-resolution edge for a model returning `NaN` goes: where the number stops being finite, the
     boundary is bisected like a bound. Rule 6's 3a reads the traced vertices on a limit, and a criterion 3c joins it
     (decision 78 rule 7).
+    **Revised 2026-11-23 (decision 93, rules 4 and 8).** A scan whose output the library does not classify paints
+    nothing on Explore until the person adds an Edge. A cell a Comfort zone leaves out for a broken bound reads the
+    Violation's sentence in the hover readout.
+    **Revised 2026-11-27 (decision 94, rules 1 and 2).** A scan declares the outputs Explore may paint, the first
+    the one Standard scans; an output without a Classifier paints one band up to its declared Edge.
 
 62. **Three chart types, each with its own builder: the adaptive chart leaves the dynamic chart, Adaptive's declaration
     hands over its limit lines, and every chart is drawn in one order from the same fills and outlines.** Taken
@@ -2203,6 +2241,9 @@ notes under decisions 51 and 53:
     **Amended 2026-10-19 (decision 77 rule 3 as amended that day).** The amendment of 2026-10-17 goes: the upper line
     steps at 25 °C, a vertical jump where the band's base upper limit reaches 25 °C, as the sentence it amended said.
     *Withdrawn 2026-10-21 by decision 82: the amendment of 2026-10-17 stands.*
+    **Revised 2026-12-02 by decision 95.** Rule 2's `limits`, `ZoneLimits` and `ZoneRequest` go: the adaptive chart
+    declares its Comfort zones as data, `comfortZones: { output, lower, upper }[]`, and `core/charts/` traces each
+    into a `TracedRegion`, which the scanned charts' zone painter paints (decision 95, rule 6).
 63. **The session lasts as long as its tab, a share link carries what one page is computed from, and both are one
     text.** Taken 2026-10-06 with the user in the grilling of Phase 5 item 4, ahead of the code; amends decisions 32,
     49, 50, 57 and 59 and ADR-0001 §2, §4.2, §4.5, §4.8 and §7; `CONTEXT.md` gains **Share link**, and Session a
@@ -2435,6 +2476,8 @@ notes under decisions 51 and 53:
     2026-10-06 is withdrawn, so nothing a text lacks is filled, no key is dropped, and the filled notice goes. A
     scanning model's chart entry without `bands` stays optional by rule 5. A link holding a value past its bound is
     refused, not cut.
+    **Revised 2026-11-27 (decision 94, rule 7).** A link's chart settings carry the output painted and every applied
+    Band list of the model's outputs; a list never applied is not written.
 64. **An image is a figure built for the file from the page's `ChartSpec`, in two printed sizes, and it says what
     its chart is computed from.** Taken 2026-10-07 with the user in the grilling of Phase 5 item 5, ahead of the
     code; notes ADR-0001 §4.4 and §7; `CONTEXT.md` gains **Image** and **Input summary**. Facts. `src/` has no
@@ -2716,6 +2759,8 @@ notes under decisions 51 and 53:
     title `#0f75bb`; the one blue is now the Clima tool's.
     **Amended 2026-10-28 by decision 85 (rule 6).** Rule 1's named colours gain `warning` `#d97706`, the result row's
     violation icon: the interface's second hue beside `alert`, which rule 3's test pins as it pins the others.
+    **Revised 2026-11-23 (decision 93, rule 6).** Slot 1's hue is `foreground`, `#0f172a`, in place of `#0072b2`, which
+    met RdBu's blues on Explore; slots 2 and 3 are unchanged.
 67. **The page: a header of identity and exits, a left column of navigation and session controls, an input column of
     model and rows, a result column from table to chart; and no control changes the layout.** Taken 2026-10-08 in the
     same grilling, and revised the same day with the user (rule 10, and rules 3 and 8 with it); gives a place and a
@@ -3639,6 +3684,28 @@ notes under decisions 51 and 53:
     toggles (`routes/StandardPage.svelte:92`).
     **Revised 2026-10-29 by decision 87 (rule 4).** Rule 1's "Units and the chart type the toggle group" reads Units
     alone: the chart type is the `ChoiceSelect`, at the axis selects' small size.
+    **Noted 2026-11-27 with the user (`.scratch/explore-outputs-follow-up/` ticket 03).** A select's content is held
+    to its available height, the `--bits-select-content-available-height` bits-ui computes, and scrolls inside to its
+    last option: one rule in `app.css`, no primitive edited. The generated `select-content.svelte` set no maximum
+    height, where upstream shadcn-svelte's carries `max-h-(--bits-select-content-available-height)`, so a list longer
+    than the window opened past it and neither it nor the page scrolled. The rule holds for every select: Model, the
+    chart type, the axes, the Bands dialog's Output and the calculators' Posture. The browser case is the Model
+    select at 1440 × 400 in `tests/browser/layout.behaviour.ts`.
+    **Revised 2026-11-27 with the user (rule 1; `.scratch/explore-outputs-follow-up/` ticket 05).** A choice in the
+    Input panel, the Sport, PHS's Posture and Humidex's Formula, is no longer a `ChoiceSelect`: it is a button in its
+    Slot's column, the chosen value's label and a chevron at a number box's height, that opens the value list
+    (`ValueList`) a row's Presets open. The list has a search box where it holds more than 8 values, one constant in
+    `ui/inputs/ChoiceListButton.svelte`, so the Sport's 34 have one and Posture's three and Formula's two have none;
+    it scrolls inside its popover, marks the chosen value by the item's check mark, and takes the arrow keys and
+    Enter with or without the box. So rule 1's "Model, Posture and the axes selects" reads the calculators' Posture,
+    and the selects are the ones the note above names. Rule 4 holds: the choice's button and the garment row's list
+    button share `.list-trigger` in `app.css`, and the Presets, the garment rows and a choice render one `ValueList`.
+    The browser cases are in the sports heat stress risk's, PHS's and Humidex's behaviour files.
+    **Noted 2026-11-28 with the user (rule 1's revision; `.scratch/explore-outputs-follow-up/` ticket 05).** An open
+    choice list highlights its chosen value, not its first item, so the arrow keys start from the value in effect
+    (`38868989`); the Presets and the garment rows mark no value chosen and open on their first item as before. Opening
+    it scrolls the list itself to the chosen value, never the page, so a value below the list's visible part, the
+    Sport's last included, is in view (`da26917a`, `ui/inputs/ValueList.svelte`).
 
 77. **A Comfort zone is what the standard accepts: a scanned chart leaves out every cell whose run breaks a bound,
     the compliance column reads "—" where the run does, and Adaptive's bands are the library's acceptable set.** Taken
@@ -4264,6 +4331,9 @@ notes under decisions 51 and 53:
     kept text and an address typed in the tab; a share link whose session holds a value past its bound is refused as
     one that cannot be read, since no committed value is past its bound and a cut would open a value the sender never
     saw.
+    **Revised 2026-11-23 (decision 93, rule 1).** The note of 2026-10-28, rule 2: an entered air speed or clothing
+    insulation is held to the model's row for `vr` or `clo`, unconverted, not to its kind's bound alone, and a draft
+    past it is cut. Refusal stays the humidity entry's alone.
 
 85. **The result table: a classified output is a column of the model's `table` and its category a Band badge; a
     label takes the standards' abbreviation and no standard's name; a violation is an amber icon, once per row.** Taken
@@ -4947,6 +5017,10 @@ notes under decisions 51 and 53:
     51's note's "when it copies slot 1" read: the slot takes slot 1's entry modes and options as they are and its values
     moved by its Slot offset. GLOSSARY.md's **Slot offset** and **Slot** hold; the first leaves to this rule the value
     with no axis range and the cut.
+    **Noted 2026-11-12 (the branch rename).** `rewrite/v1` was renamed `dev` on GitHub, so rule 1's link is
+    `blob/dev/docs/user-guide.md` (`text/copy.ts`); GitHub redirects the old `blob/rewrite/v1/` address.
+    **Revised 2026-11-23 (decision 93, rule 7).** Rule 3's legend separates its groups by a thin rule, on the page and
+    in the Image.
 
 90. **The app moves onto jsthermalcomfort's `v2-typescript` branch and reads from the library what the library now
     defines: the classifiers, the compliance interval, the standards, the postures and the calculators' names.** Taken
@@ -5072,6 +5146,8 @@ notes under decisions 51 and 53:
     without an upper bound), never by a catch.
     **Revised 2026-11-10 (decision 92).** Rule 1 is replaced: `package.json` names the published version
     `2.0.0-next.1`, `.npmrc` holds no `allow-git`, and no command takes `--allow-git=all`.
+    **Revised 2026-11-23 (`6bc236a`).** Note 6's "`v_relative_inverse` has no NaN check of its own" no longer holds:
+    it returns NaN for a NaN in either argument before its arithmetic (`temporary-library/v_relative_inverse.ts:44`).
 
 91. **The GLOSSARY binds the app's own names, and a name is chosen by one precedence: a name another package or standard
     defines, then the library's word, then the plainest conventional word.** Taken 2026-11-06 to 2026-11-09 with the
@@ -5184,6 +5260,351 @@ notes under decisions 51 and 53:
     library.
     Built in `c427ec5`: `npm ci` into an empty `node_modules` passes with no `allow-git`, the lock holds no `git+`
     line, `npm test` passes at 1282 tests and `npm run test:browser` at 178.
+    **Noted 2026-11-12 (the branch rename).** Rule 3's `rewrite/v1` is `dev`, its name since 2026-11-12.
+
+93. **Round 2's remaining items: an entered air speed or clothing insulation is held to the model's own row, a cell a
+    Comfort zone leaves out says why on hover, slot 1 is drawn in ink, the legend's groups are separated, a model the
+    library does not classify scans with an empty Band list, and five models join.** Taken 2026-11-23 with the user in
+    the grilling of the frontend review's round 2 remaining items (USYD-129, 141, 142, 148, 149, 151, 152, 153 and
+    four requests with no issue: the wind speed edge cases, the kink in Input 2's Comfort zone, the slot colours, a
+    legend separator), ahead of the code; revises decision 84's note of 2026-10-28 (rule 2), decision 5's note of
+    2026-10-22 (the clothing axes), decision 34 (`wme`), decision 57 (rule 6), decisions 27 and 61 (a scan's `bands`),
+    decision 66 (rule 1, slot 1's hue) and decision 89 (rule 3, the legend). Research, each claim with its source:
+    `.scratch/frontend-review/research-input-dependencies.md`, `research-input-2-comfort-zone-kink.md`,
+    `research-more-models.md`, `research-model-info-reuse.md` and `research-unclassified-output-chart.md`.
+    Facts. The line under an entry and the bound a commit enforces are one value for every input of every registered
+    model (`enteredBound`, `core/applicability.ts:240-259`); every mismatch found is between that line and where a
+    Violation starts. The relative air speed is never below the air speed (`v + 0.3(met − 1)` above 1 met), and
+    ASHRAE 55's dynamic clothing insulation is below the entered one above 1.2 met. The model info bounds `vr` 0–2 m/s
+    and `clo` 0–1.5 for PMV (ASHRAE 55), `vr` 0–1 m/s and `clo` 0–2 for PMV (ISO 7730); the deployed tool checks 1.5
+    clo on the entered clothing (`comfort_tool` `ashrae.js:681`). An entered air speed with no upper bound gives PMV
+    (ISO 7730) a NaN from 76 m/s and a throw from 105.5 m/s (open point B33). The kink in Input 2's Comfort zone is
+    where the PMV −0.5 edge meets the edge of ASHRAE 55's air-speed rule without local control, at 22.15 °C;
+    pythermalcomfort 4.8.1 returns NaN on the cells the app leaves out, and the PMV is smooth through it. PMV (ASHRAE
+    55) jumps at a relative air speed of 0.137 m/s, where the cooling effect first exceeds 0, in the library,
+    pythermalcomfort 4.8.1 and the deployed tool alike. Six of the library's 39 model infos classify an output, the
+    six whose function in pythermalcomfort 4.8.1 maps an output through a categories table (`grep "\.map("` over its
+    `models/`); `pmv_ppd_iso`'s `category` is the library's addition; `humidex` returns a label its function
+    builds without a table (`humidex.py:91-96`), and `heat_index_lu`'s `stress_category` is always null. pythermalcomfort's
+    `ThresholdPlot.set_regions` takes its thresholds from the caller for any output
+    (`plots/matplotlib/threshold.py:115-136`), and its plotting module draws no continuous field. A Band may have no
+    colour and is then filled nowhere, and `core/bands.ts` adds and removes Edges. Explore draws slot 1 alone, so slot
+    1's blue marker on RdBu's blue bands is the one chart where a slot hue meets a Band colour; of Okabe–Ito's eight
+    colours, black, bluish green and reddish purple are the three in neither RdBu nor YlOrRd. `ADAPTIVE_EN_INFO`
+    names EN 16798-1:2019; no model of the library or of pythermalcomfort is an adaptive model under ISO 7730.
+    `phs` returns eleven numbers at the end of the exposure, no series and no classified output; its `posture` is a
+    choice with no default.
+    Rules. (1) **An entered air speed or clothing insulation is held to the model's row for the quantity the model
+    takes, unconverted, in both entry modes**: 0–2 m/s and 0–1.5 clo under PMV (ASHRAE 55), 0–1 m/s and 0–2 clo under
+    PMV (ISO 7730). The line under the entry reads it and a draft past it is cut. A run whose relative air speed or
+    dynamic clothing insulation still breaks the row stays a Violation, as does a limit on a combination (decision 84
+    rule 3). The clothing insulation's kind loses its bound; the air speed's keeps `{ min: 0 }`, the only bound
+    `adaptive_en`'s `v` would have. B33 closes at its source; B32, a relative humidity of 0 % with no dew point, is
+    another mechanism and stays open. (2) **Axis ranges and the result table's columns stay declared in the model
+    file** (decisions 5 and 85; the user: both are the app's, not read off the library). The clothing axes become
+    0–1.5 (ASHRAE 55) and 0–2 (ISO 7730), what may be entered, so a Slot offset in clothing is 0.075 and 0.1 clo per
+    position. (3) **`wme` is not passed**: the library's default, 0, is the one source. `limit_inputs: false` and
+    `round_output: false` stay, since they differ from the library's defaults. (4) **A grid cell a Comfort zone leaves
+    out for a broken bound says so on hover**: the readout gains the Violation's sentence, the toast's. The Image is
+    unchanged. (5) No app change for the kink, the jump at 0.137 m/s or ASHRAE 55's clothing step at 1.2 met: each is
+    the model's, and the replies on USYD-148 and USYD-149 give the mechanism. (6) **Slot 1's hue is the palette's
+    `foreground`, `#0f172a`**; slots 2 and 3 keep `#009e73` and `#cc79a7`. Fills follow by decision 71 and the Image
+    by decision 64. A slot button's swatch gains a white edge, as the chart's marker has: ink on the brand blue is
+    1.39:1. (7) **The legend separates its groups**: a thin rule between every two adjacent groups, the chart's own
+    lines with the Band list, then each slot, whether Compare is on or off. The separator is in the chart description,
+    so the page and the Image draw it. (8) **A scan need not name a classified output.** A model whose scanned output
+    the library does not classify starts with a Band list of one uncoloured band: nothing is painted, and on Explore
+    the person may add Edges of their own. The app generates no Edge. A model whose categories pythermalcomfort writes
+    inside its function is registered only once the library publishes a Classifier for it. (9) **A Standard page of a
+    model with no Comfort zone has no Chart card**: the Input panel and the result table, Compare as elsewhere.
+    (10) **An Option may be a choice**, its values read off the model info and its default declared. (11) A
+    Violation's sentence reads its unit off the library's row. (12) **Five models join, in this order**:
+    `heat_index_schoen`, `utci`, `discomfort_index`, `adaptive_en` and `phs`, each a declaration and a registry line
+    after the quantities, the palette row and the Temporary library's function it needs. `adaptive_en` stands under
+    EN 16798-1:2019 and draws the adaptive chart. `phs` stands under ISO 7933:2023: six entries (`tdb`, `tr`, `v`,
+    `rh`, `met`, `clo`), `posture` a choice starting at standing, its other inputs the library's defaults; its table
+    is `d_lim_t_re`, `d_lim_loss_50`, `d_lim_loss_95`, `t_re` and `sweat_loss_g`; its scan is `t_re`. Wind chill
+    waits for a ruling on an input the library takes in another unit, and the other models without a classified
+    output for the next round. (13) **Phase 5d keeps the Time-series page and PHS's chart over time**; the PHS
+    declaration and the library's port leave it. Where the page stands in the sidebar, under Explore by the user's
+    preference, is that phase's grilling. (14) Rules 8, 9 and 12, the reading of USYD-151 and what waits on upstream
+    are put to the project lead on Linear; nothing waits for the answer, and a rule he answers otherwise is revised.
+    Rejected: the deployed tool's 0–4 m/s and 0–4 clo, numbers the library does not hold; the bound converted by the
+    metabolic rate, withdrawn on 2026-10-28 and USYD-129's complaint; reading axis ranges and table columns off the
+    model info; a legend label or a dashed outline for a zone's edge that is a bound; sampling the air-speed axis in
+    0.1 m/s steps, which hides the jump as the deployed chart does; three neutral slots told apart by marker shape; a
+    separator between slots only; Band Edges generated from the scanned range, which the model does not have; a
+    continuous colour field with a colour bar, labelled isolines, or both, each a second way of painting a scan (the
+    isolines can be added later without changing rule 8); a declaration with no chart, which branches wherever a chart
+    is read; `adaptive_en` under ISO 7730, a grouping the model info does not give; two specs, one waiting on the
+    project lead.
+    **Noted 2026-11-24 (close-out; `.scratch/frontend-review-round-2-remaining/` ticket 12).** Built on the
+    integration branch `round-2-remaining` from `561f8b7`: `5bc98f8` (rule 1; ticket 01), `31949dd` (rule 2),
+    `a727a36` (rule 3), `a496332` (rule 4; ticket 02), `421b1de` and `cadbd62` (rule 6; ticket 03), `2aa2eda` (rule 7;
+    ticket 04), `e210659` and `3c67f4c` (rule 8; ticket 09), `8f2c0c8` (rule 9; ticket 10), `a749273` (rule 10; ticket
+    11), `21b5d5a` (rule 11; ticket 06), and for rule 12 `933987b` (Heat Index (Schoen); ticket 05), `d6120d9` and
+    `3858914` (UTCI), `974cb51`, `4a009b4` and `aec92e1` (the Discomfort Index; ticket 07), `2fb344d`, `e3b9d6f` and
+    `27ad6bf` (Adaptive (EN 16798-1); ticket 08), `b412243`, `6e1607e` and `0dc423e` (PHS); the code review's fixes
+    `b5ab8e9` to `6525fdf`. Walked on `6525fdf` at 1440 × 900 (`12-walk/walk.txt`). Rules 1, 2, 3, 6, 9 and 11 hold as
+    written: `correctedEntryBoundFor` returns the row for `takenByModel` in either mode (`core/applicability.ts:200`),
+    `kindBounds` keeps `airSpeed: { min: 0 }` alone of the two (`core/quantities.ts:59`), and the walk reads "≥ 0 m/s"
+    under Adaptive (EN 16798-1)'s air speed; slot 1 is `FOREGROUND` (`core/palette.ts:12`), its marker drawn
+    `rgb(15, 23, 42)`; `hasChartCardOn` (`core/page.ts:36`) leaves PHS's Standard page without a Chart card; a row in
+    another unit keeps it (`unconvertedUnitFor`, `core/units.ts:155`). Rule 5 needs no code, and rule 13 is Phase 5d's.
+    It says more or other than the code in six places. Rule 4's "a grid cell a Comfort zone leaves out for a broken
+    bound says so": a zone leaves out a cell for any range row (`core/charts/scan.ts:137`), while the readout's lines
+    drop a warning only a hair past its bound (decision 56), so 2 cells of PMV (ASHRAE 55)'s tr × v chart and 6 of its
+    v × met chart at the default slot are left out with no line; the user accepted it (ticket 02's Ruling). Under
+    Compare each line is labelled by its slot ("Input 2 · Relative air speed must be ≤ 0.26 m/s" at 22 °C and
+    14.4 g/kg, walked). Rule 7's "the Image draws it": the separator is a legend entry with no text and Plotly's
+    `line-ns` marker (`ui/charts/plotlyImage.ts:243`), three in a three-slot Image; once Plotly's legend wraps, each
+    takes a cell as wide as the widest entry, at Single column a row of its own, about 57 px of legend more (ticket 04's
+    Comments; open for the user, open-points D31). Rule 8's "the app generates no Edge": the first Edge the person adds
+    starts at slot 1's current value of the scanned output, 37.5 °C on PHS's defaults (walked), and at 0 where the slot
+    has no number; the one band's upper end is `Infinity` (`core/bands.ts:41`), written `null` in a link and the kept
+    text (`chartJson`, `core/shareLink.ts:196`), and a value on an Edge belongs to the band above. Rule 10 builds the
+    choice, but a text that lacks it is refused by decision 88 rule 4 (`core/shareLink.test.ts`, "refuses a slot that
+    lacks it"), where the spec's story 70 said it opens at the default (open-points D29). Rule 12's "each a declaration
+    and a registry line after the quantities, the palette row and the Temporary library's function it needs" says less
+    than the diff: each model's commit also adds it to the test tables that list the registry by hand
+    (`core/modelDeclaration.test.ts`'s calculators, `routes/routeModels.test.ts`, `tests/browser/layout.behaviour.ts`,
+    and for Adaptive (EN 16798-1) and PHS `state/sessionTestReaders.ts` and session tests), and the prerequisites
+    include two display kinds in `core/units.ts` (minutes, grams) and the cooling effect's onset exported from
+    `temporary-library/adaptive_ashrae_zone.ts` (open-points D28). And the Discomfort Index's function rounds `di` with
+    no switch, so that model is exempt from decision 38's unrounded test and Explore scans the rounded index (ticket
+    07's Ruling). Rule 1's "B33 closes at its source" holds for PMV (ISO 7730), but PHS, whose `tr` and `met` have no
+    row and so no bound, reaches the same kind of throw: `met` −500 and `tr` 1e15 throw in the app ("Max iterations
+    exceeded", "division by zero"), the result row then stays at the last result and later commits recompute nothing
+    (walked, step 6; open-points B41, D26). No rule is left unbuilt. Not in the rules: PHS's Explore scan takes 295 to
+    304 ms per commit (ticket 10), decision 29's question; UTCI and PHS read some axis ends off `tdb`'s row, where
+    decision 5's revision of this date says axis ranges stay plain numbers. Decision 5's, 27's, 34's, 54's, 57's, 61's,
+    66's, 84's and 89's revision notes of 2026-11-23 hold as built. GLOSSARY.md's **Band** and **Band list** are
+    corrected for the one band open above, its unnamed readout and its inclusivity; **Applicability**, **Out of
+    range**, **Page** and **Option** hold.
+94. **Explore paints one of the outputs a model declares, an output without a Classifier starts on one declared band,
+    and two models join.** Taken 2026-11-27 with the user in a grilling after the library moved to `2.0.0-next.4`,
+    ahead of the code; revises decision 93 (rule 8), decisions 27 and 61 (a scan's one output), decision 59 (one Band
+    list per model) and decision 63 (what a link carries of the chart settings), and extends decision 73 (rule 8) and
+    decision 84 (rule 6).
+    Facts. In `2.0.0-next.4` eight model infos classify an output: the six registered, and `humidex` (`discomfort`
+    cuts `humidex`) and `sports_heat_stress_risk` (`recommendation` cuts `risk_level_interpolated`)
+    (`.scratch/library-classifiers-2026-11-27.md`). A Classifier holds `edges`, `labels` and `right`, and does not
+    name the output it cuts. `sports_heat_stress_risk`'s `sport` input is of kind `instance` with no `allowed` list;
+    the library exports the 34 sports as `Sports`. `phs` is the one registered model that scans an output without a
+    Classifier (`models/phs.ts`). `removeEdge` returns the list unchanged for its only band (`core/bands.ts`).
+    pythermalcomfort's `ThresholdPlot.set_regions` takes its thresholds from the caller (decision 93's facts), so a
+    default Edge has no upstream source.
+    Rules. (1) **A scan declares the outputs Explore may paint**, in the model file, each with the classified output
+    whose Classifier cuts it or, without a Classifier, a default Edge. The first is the output a model starts on and
+    the one Standard scans for its Comfort zones. PMV (ASHRAE 55) and PMV (ISO 7730) declare `pmv` and `ppd`; `phs`
+    declares `t_re`, `t_cr` and `t_sk`; every other scanning model declares one output. (2) **An output without a
+    Classifier starts on one band**: no label, a colour of the sequential family, up to its declared Edge, with
+    nothing painted above it. The Edges first declared are placeholders the user may change: `ppd` 10 %, `t_re` 38 °C,
+    `t_cr` 38 °C, `t_sk` 36 °C. The band open above, and the first Edge at slot 1's value, go. (3) **A Band list never
+    holds fewer than one band**; the last band may have no colour. (4) **One Band list per declared output**, kept in
+    the session's chart settings per model. (5) **The Bands dialog chooses the output**, by a select shown when the
+    model declares more than one; the choice is part of the Draft, and Apply writes it with the list. (6) **The Band
+    list of an output without a Classifier is unset until one is applied.** Whenever Explore shows such an output
+    unset, however it was reached, the chart paints the default band and the Bands dialog opens, with a line saying
+    the output has no bands of its own. Apply sets the list, changed or not; Close leaves it unset. The dialog opens
+    after a switch's question is answered yes, never over it. (7) **A share link carries the model's chart settings as
+    the session holds them**: the chart, its axes, the output painted and every applied Band list. A list never
+    applied is not written. (8) **`humidex` and `sports_heat_stress_risk` join.** `sport` is a choice whose values
+    are the keys of the library's `Sports`, each shown by a label derived from its key; a choice that reads a library
+    object other than the model info lands ahead as its own commit. `humidex`'s `model` is a choice starting at the
+    info's default, `rana`. (9) The Bands table's row buttons stand clear of the row's top edge, in the shared
+    `.bands-table` rules.
+    Rejected: two bands split at the model's output for its declared default inputs, and a first Edge at slot 1's
+    current value, neither a number the model file shows; every numeric output of the model info, 18 for
+    `two_nodes_gagge`; the numeric columns of `table`, which ties what a chart paints to what the result table shows;
+    a warning dialog of its own ahead of the Bands dialog, a third modal after a switch's question (modal dialogs
+    "interrupt the user's workflow", https://www.nngroup.com/articles/modal-nonmodal-dialog/); the dialog opening on
+    an in-app action alone, which leaves an unset output reached by a reload silent; a link carrying the painted
+    output's Band list alone.
+    **Noted 2026-11-27 (close-out; `.scratch/explore-outputs-and-default-band/` ticket 08).** Built on the integration
+    branch `explore-outputs-and-default-band` from `64c931a4`: `9fd930bd` (rule 1's list, every reader on its first
+    entry; ticket 01), `3d178808` and `fe12b3f1` (rule 9; ticket 02), `381157b3` and `8ec1e8b8` (rules 2 and 3;
+    ticket 03), `0d860f98` and `175faf82` (rule 1's entries for the PMV models and PHS), `81fa1733` (rules 4, 5 and 7;
+    ticket 06), `117e913f` and `1cf1b25d` (rule 6; ticket 07), and for rule 8 `ea393dd5`, `5d70567f`, `483f03e7`,
+    `8434f30c`, `205e3e41`, `0a179049` and `86a73588` (Humidex; ticket 04), and `ecaf0522`, `35810d12`, `69fb0310`,
+    `beac4772`, `cf1448cf`, `19fbb213`, `404a8c68`, `9ea94e6e`, `0cb82d64` and `ce6d7de7` (Sports heat stress risk;
+    ticket 05). Walked on `1cf1b25d` at 1440 × 900 (`08-walk/walk.txt`). Rules 1 to 5 and 7 hold as written: an
+    output is found among the declared ones by `scanOutputOf` (`core/modelDeclaration.ts:453`); an output without a
+    Classifier starts on `bandListUpTo` (`core/bands.ts:41`), coloured `#fecc5c` (`bandColorWithoutClassifier`,
+    `core/bandPalette.ts:91`; *superseded 2026-11-27 by rule 2's revision of that date: `#e2e8f0`*), and no `Infinity` is left in `core/bands.ts` or `core/shareLink.ts`; Standard cuts its
+    Comfort zones from the first output alone (`core/charts/scan.ts:162`), and the walk's Standard page of PMV / PPD
+    (ASHRAE 55) draws the same 51 paths after Explore painted PPD as in a fresh tab. It says more or other than the
+    code in six places. Rule 6's "never over it" holds for the switch's question and the link's
+    (`TabControls.linkWaiting`, `state/openSession.ts:40`), but a back or forward that lands an unset output while the
+    Image dialog is open opens the Bands dialog over it (ticket 07's Comments): that part of the rule is unbuilt, left
+    to the code review's fixes. Rule 6's "however it was reached" is two hooks (`routes/ExplorePage.svelte:56-78`): the
+    page's first showing, which a reload, coming from Standard, the Session's Reset and a link's yes each reach by
+    building the page again, and each later Explore address that lands another model's chart; picking an unset output
+    in the Output select shows its line in the open dialog. Walked: Apply, then a reload, opens nothing; Close, then an
+    input, opens nothing; Close, then a reload, and the Session's Reset after an Apply, each open it. Rule 7 with
+    decision 88 rule 4: a Standard-page link written before this change is still taken, its text being the new
+    Standard shape byte for byte, while every earlier Explore link and kept Session is refused (ticket 06). Rule 8's
+    labels from a key give "Mtb" for `MTB` and "Oztag" for `OZTAG`, while a choice read off the info's `allowed` list
+    shows its values as spelled, Humidex's "rana" and "masterson" (`choiceLabelOf`, `core/modelDeclaration.ts:508`),
+    under the label "Formula" (`copy.formula`), which no rule names. Rule 8 needed three things it does not name: the
+    sports model takes `vr` and no `met`, so `hasAirSpeedGroup` (`core/modelDeclaration.ts:539`) now needs both, and
+    `underEntryModes` (`core/slot.ts:183`) takes the model so that a declared `vr` is held as entered (`9ea94e6e`), a
+    reading of decision 48's rejected option the user has not confirmed (open-points D37); a `riskLevel` kind
+    (`35810d12`); and a longer timeout for two registry-wide tests (`0cb82d64`). The sports model's own commit
+    `ce6d7de7` also edits `routes/routeModels.test.ts` and `tests/browser/layout.behaviour.ts`, which list ISO
+    7933:2023's models by hand (open-points D36). Rule 9's cause was the controls' wrapping, not the cell's padding:
+    each pair stays on one line and a cell's block padding is 0.25rem (`app.css:603-608`); every control of a refused
+    row stands 36.5 px from both of its edges (walked). At a 390 px window the table scrolls sideways further than
+    before, 474 px of table in 311 px against 364 px (ticket 02's Comments; open-points D40). And the Facts' "`phs` is
+    the one registered model that scans an output without a Classifier" no longer holds, rule 1 giving `ppd` a
+    default Edge on both PMV models. Rule 2's Edges stand in the model files as "given by no standard", but `phs` ends
+    `d_lim_t_re` where `t_re` reaches 38 °C (`jsthermalcomfort` `lib/esm/models/phs.js:722`), so the rectal Edge is
+    the library's own limit (open-points D39). Not in the rules: Humidex under `masterson` at 25 °C and 0 % shows the
+    badge "Heat stroke probable" and "—" for a `null` humidex, its marker on the "Little or no discomfort" fill
+    (walked; D34); `sports_heat_stress_risk` throws "Max iterations exceeded" at inputs the page takes (`tr` −100 °C
+    with `vr` 1000 m/s), an uncaught page error, as PHS does (D35, D26); its Explore scan takes 576 to 603 ms in
+    Chromium (ticket 05), about twice PHS's (D33). Decisions 27's, 59's, 61's and 63's revision notes of this date hold
+    as built. GLOSSARY.md's **Option** is corrected for a choice read off a library object; **Band**, **Band list**,
+    **Classifier**, **Session** and **Draft** hold.
+    **Noted 2026-11-27 (the code review's fixes, after ticket 08).** `52262a05` builds rule 6's "never over it" for
+    the Image dialog: a showing while it is open is dropped, and the next showing opens the Bands dialog.
+    `TabControls.linkWaiting` is now `isLinkQuestionOpen` (`412a9887`), `scannedOutputOf` is `requireScannedOutput`
+    (`eefb0d59`), and `bandColorWithoutClassifier` calls the sequential rule (`3e997d11`). *Superseded 2026-11-27 by
+    rule 2's revision of that date: `bandColorWithoutClassifier` is the palette's `border` and calls no rule.* A
+    choice's values come from the info's `allowed` list first (`7b431e6b`). ISO 7933:2023's group checks read the
+    registry (`5cd54c56`), so D36 is settled.
+    **Revised 2026-11-27 with the user (rule 2; `.scratch/explore-outputs-follow-up/` ticket 01).** Rule 2's "a colour
+    of the sequential family" is replaced: an output without a Classifier starts on one band of the interface's
+    slate-200, `#e2e8f0`, filled opaquely. The band palette names it `bandColorWithoutClassifier` and points it at the
+    palette's `border` (`core/bandPalette.ts:91`), so the app holds that hex once, and its test holds it apart from
+    every colour of RdBu and YlOrRd. The sequential colour was `#fecc5c`, Sports heat stress risk's first band, so a
+    band no Classifier named looked like one a Classifier did. The legend item, the hover readout, the Edge line and
+    the Bands dialog are unchanged and show the grey. An applied Band list keeps the colours it holds: no kept
+    Session or link is rewritten, and a text written before keeps `#fecc5c`. GLOSSARY.md's **Band** and **Band
+    list** hold: the grey band has a colour, so it is coloured, not uncoloured.
+    **Noted 2026-11-27 with the user (`.scratch/explore-outputs-follow-up/` ticket 06).** The close-out's open questions
+    are answered. The choice labels stand as built: "Mtb", "Oztag", an `allowed` list's values as spelled ("rana",
+    "masterson", "standing"), and the label "Formula" (D41). The new quantities' labels stand in the quantity table,
+    `core/quantities.ts`, where every quantity label is (`:133-134`, `:145-146`, `:157-161`); the "Copy" line of
+    `.scratch/explore-outputs-and-default-band/spec.md`, which put them in the copy module, was wrong. After "no" to a
+    share link's question no Bands dialog opens, even where the kept Session's painted output is unset, since a no is
+    not a showing (`routes/ExplorePage.svelte:50-62`). A refused row's controls stay centred, the same gap above and
+    below (that spec's story 53; `tests/browser/bands.behaviour.ts:69`). The sports scan's 576 to 603 ms stands under
+    the ruling of 2026-09-29, with no Worker, row-sliced scan or cache (D33). At a 390 px window the Bands table scrolls
+    further sideways, 474 px of table in 311 px, accepted (D40). Humidex under `masterson` at 25 °C and 0 % is kept:
+    pythermalcomfort 4.8.1 returns `humidex` NaN and "Heat stroke probable", and the library's `2.0.0-next.4` `null` and
+    the same label (D34). `sports_heat_stress_risk` and `phs` throwing at inputs the page takes, an uncaught page error,
+    is known behaviour, and the app writes no input ranges of its own (D35, D26); an issue text asking pythermalcomfort
+    to publish ranges for the two is drafted for the user and posted nowhere (ticket 07). Decision 48's note of this
+    date settles D37. Rule 2's Edges are reworded in the model files (D39): the rectal temperature's 38 °C is the value
+    at which the library's `phs` ends `d_lim_t_re` (`lib/esm/models/phs.js:722` in `2.0.0-next.4`), and the core
+    temperature's 38 °C, the skin temperature's 36 °C and PPD's 10 % are chosen in the file. The page names no standard
+    for any default Edge: the default band has no label (`core/bands.ts:41-43`), and the dialog's line for an unset
+    output names none (`text/copy.ts:241`).
+    **Noted 2026-11-28 with the user (`.scratch/explore-outputs-follow-up/` ticket 02).** UTCI's quantity label is
+    "UTCI", as PMV's and PPD's are, where it was "Universal Thermal Climate Index" (`core/quantities.ts:119`), so the
+    Bands table's Edge heading reads "Upper edge, UTCI (°C)" on one line.
+    **Noted 2026-11-28 (close-out; `.scratch/explore-outputs-follow-up/` ticket 08).** Built on the integration
+    branch `explore-outputs-and-default-band` from `7c997b47`: `f94217a3` (rule 2's grey; ticket 01); `32ba4124` (the
+    Bands table's Label column takes the rest, the Edge box `6.5rem`; ticket 02), and `8337dc19` (an Edge heading
+    wrapping past `15rem`, removed in `2348d980`); `998d3eb5` and `ca1e6060` (decision 76's select height; ticket 03);
+    `9e71117c` (a value list without a search box takes the arrow keys and Enter; ticket 04); `e8a67ad9`, `0f0b5bca`
+    and `66b0c20c` (decision 76 rule 1's revision; ticket 05), then `38868989` and `db442c56` (the opening
+    highlight); `f83de41b` and `b8ae9fe5` (the rulings of 2026-11-27; ticket 06). Ticket 07 changed no tracked file.
+    The code review's three fix passes are `da26917a`, `dd2f91b4`, `41275b60`, `9866bb27`, `69805391` and
+    `2348d980`; `d94b5e5d`, `ce4990b9`, `55f634fe`, `62c0309e` and `2d8bda1c`; and `97dd8793` and `02511b8e`. The
+    close-out's comment fixes are `96b6c39d` and `1b041373`. Walked on `1b041373` at 1440 × 900, the Model select at
+    1440 × 400 (`08-walk/walk.txt`). The notes of tickets 01, 03, 05 and 06, and decision 94's note of 2026-11-28
+    on UTCI's label (`core/quantities.ts:119`), hold as built; they say other than the code, or less than the rulings,
+    in three places. Decision 48's note cites the registry-wide test at
+    `core/modelDeclaration.test.ts:266-270`: its reader is `:267-271`, called at `:401`. Decision 94's note of
+    2026-11-27 from ticket 06 gives the Bands table at 390 px as 474 px of table in 311 px: that is PMV (ASHRAE 55)'s,
+    while UTCI's is 501.3 px since its label became "UTCI" (ticket 02's Comments). Decision 76's notes leave
+    out two of the rulings of 2026-11-28 on ticket 05: a choice's button fills its Slot's column, where the select's
+    trigger was as wide as its text (`.choice-list-trigger`, `app.css`), and the chosen value's check mark is visual
+    alone, the item's `aria-selected` being bits-ui's highlight, so a screen reader hears the value from the button's
+    text. Decision 76's note from ticket 03, that the rule holds for every select, holds because each select it names
+    (the Model select, the chart-type select, the x- and y-axis selects, the Bands dialog's Output select and the
+    calculators' Posture select) draws the generated `select-content.svelte`, whose content is
+    `data-slot="select-content"` (`:28`); the browser checks the Model select alone. GLOSSARY.md's **Band**,
+    **Option** and **Preset** hold: the grey band is coloured, a
+    choice's values are still the allowed values or the exported object's keys, which the entry names and the new
+    button does not change, and choosing a Preset still enters its number, its list marking none chosen.
+    **Noted 2026-11-30 with the user (the review before the merge into `dev`).** UTCI's quantity label heads UTCI's
+    Result table column too (`ui/results/ResultTable.svelte:75`), so the column reads "UTCI", where
+    `.scratch/explore-outputs-and-default-band/spec.md`'s Out of Scope kept the Result tables of the existing models
+    unchanged; the user accepts it.
+95. **The temporary library is retired: its inverse functions move into jsthermalcomfort, its zone functions into the
+    app.** Taken 2026-12-02 with the user in a grilling, ahead of the code, and revised in place the same day after
+    the library session's reply and `2.0.0-next.5`, before any ticket; revises decision 24 (a member may stay for
+    good), decision 21 (rule C) and decision 62 (rule 2). The lead agreed on 2026-12-02, as the user reports it, to
+    the three inverse functions moving into jsthermalcomfort. The two zone functions staying in the app was decided
+    with the user in the library session's grilling.
+    Facts. At `2c9a5df1`, `src/temporary-library/` holds four files, each with its test file:
+    `v_relative_inverse.ts`, `clo_dynamic_inverse.ts` (`clo_dynamic_ashrae_inverse` and `clo_dynamic_iso_vr_inverse`),
+    `adaptive_ashrae_zone.ts` and `adaptive_en_zone.ts`. pythermalcomfort `v4.8.1` (`a0e7ae2`) has no function for any
+    of them, searched for `inverse`, `zone` and `polygon`: it computes Adaptive's bands inside `AdaptivePlot.plot`
+    (`plots/matplotlib/adaptive.py:555-587`), and jsthermalcomfort does not port `plots`
+    (`../jsthermalcomfort/docs/deviations/README.md:211`). jsthermalcomfort `2.0.0-next.4` already exports four
+    helpers pythermalcomfort has no function for: `rh_from_dew_point`, `rh_from_vapour_pressure`, `rh_from_wet_bulb`
+    and `clo_dynamic_iso_vr` (`../jsthermalcomfort/docs/migration-v2.md:348-349`). Up to `2.0.0-next.4` two files
+    restated a number the library held unexported: `v_relative_inverse.ts:9` the 0.3 m/s per met, and
+    `adaptive_ashrae_zone.ts:53` the 25 °C at which the cooling effect starts. The library session's reply
+    (`.scratch/library-temporary-library-reply-2026-12-02.md`) takes the three inverse functions and declines the two
+    zone functions: the library gives a model's limits as data and never as geometry, a classifier on a labelled
+    output and `interval` on `pmv_ppd_ashrae`'s `compliance`, and `adaptive_ashrae` and `adaptive_en` already return
+    the limits at one running mean. `2.0.0-next.5` (`.scratch/library-2.0.0-next.5-2026-12-02.md`) exports from the
+    package root `v_relative_inverse`, `clo_dynamic_ashrae_inverse` and `clo_dynamic_iso_vr_inverse`, with the app's
+    names and signatures, and `ADAPTIVE_COOLING_EFFECT_ONSET`, `{ to: { unit: "°C", applicability: { min: 25 } } }`,
+    which `adaptive_ashrae` and `adaptive_en` read (`../jsthermalcomfort/src/_internal/adaptive_cooling_effect.ts:11`,
+    `:30`). It exports neither the 0.3, `ACTIVITY_AIR_SPEED_PER_MET`
+    (`../jsthermalcomfort/src/environment/v_relative.ts:5`), nor any zone function or zone type. The app is on
+    `2.0.0-next.5` since `2c9a5df1`.
+    Rules. (1) **The three inverse functions move into jsthermalcomfort, in `2.0.0-next.5`.** The two zone functions
+    stay in the app, replaced by one tracer in `core/charts/`: the library gives a model's limits as data and never as
+    geometry (the library session's reply, 2026-12-02). (2) **The move is a file cut**, asked for in one handoff
+    (`../jsthermalcomfort/.scratch/comfort-tool-temporary-library-2026-12-02.md`): the three inverse functions' names,
+    signatures, types and behaviour and their two test files as they are, each name the app imports reachable from the
+    package root. Where the files go in the library and their deviation register rows are the library session's. (3)
+    **The 0.3 is defined once in the library and no entry point exports it. The 25 is the library's export
+    `ADAPTIVE_COOLING_EFFECT_ONSET`**, which `adaptive_ashrae`, `adaptive_en` and the app's adaptive chart read. (4)
+    **The temporary library is retired once the app is on `2.0.0-next.5`**: the app imports the three inverse
+    functions and the onset from `jsthermalcomfort`, and `src/temporary-library/`, its lint boundary
+    (`eslint.config.js:49`, `:355`), GLOSSARY.md's **Temporary library** and AGENTS.md's "a Temporary-library
+    function" go once the directory is empty, not before. (5) **Rule C of decision 21 reads**: a standalone
+    calculation neither library has that returns SI numbers is built in jsthermalcomfort through a handoff, and the
+    app uses it from a prerelease. One that returns chart geometry is app code, reading every number off the library;
+    a number the library holds unexported is asked for as data through a handoff. Where the library session declines a
+    number function, its reply is recorded on the decision and the function is app code. (6) **The adaptive chart
+    declares its Comfort zones as data**, `comfortZones: { output, lower, upper }[]`, three quantities each.
+    `core/charts/` traces each zone from the declaration's `run` at the two ends of the x range, below the cooling
+    effect's onset and at it, and returns a `TracedRegion`, which the scanned charts' zone painter paints. `limits`,
+    `ZoneLimits` and `ZoneRequest` go.
+    Rejected: keeping the two inverse files in the app, since the four helpers above already break decision 24's
+    condition, a library kept at pythermalcomfort parity; exporting the 0.3 from the library ahead of the move, a
+    public constant for an interim alone; moving later, which keeps both restated numbers until then; keeping the
+    empty directory and its lint boundary, no calculation waiting for it; an issue on pythermalcomfort, there being
+    no value on which the libraries disagree; scanning the adaptive chart, since a region tracer over a grid cannot
+    hold the part of a zone narrower than a cell, and a scanned zone leaves out every cell whose run breaks a bound;
+    moving the two zone files into core as they are, which keeps two near copies and the Declarations' adapters.
+    **Noted 2026-12-02 (close-out; `.scratch/temporary-library-retirement/` ticket 05).** Built on the integration
+    branch `temporary-library-retirement` from `2c9a5df1`: `0740a503` (this decision's revision and the notes on
+    decisions 21, 24 and 62; ticket 01), `2561c9ef` (rule 4's three inverse functions imported from
+    `jsthermalcomfort`; ticket 02), `b8c2494f` (the adaptive chart paints its Comfort zones with the scanned charts'
+    `zonePathsFor`; ticket 03), `dbf0b1e0` (rules 3 and 6: `comfortZones`, the tracer `adaptiveZonesOf` in
+    `core/charts/adaptiveZones.ts`, the onset read off `ADAPTIVE_COOLING_EFFECT_ONSET`, the two zone files deleted;
+    ticket 04), and ticket 05's commit, which removes the directory's lint boundary, GLOSSARY.md's **Temporary
+    library** and AGENTS.md's "a Temporary-library function", and brings CODING_STANDARDS.md's rule 3 in line with
+    rule 5. The decision says more or other than the code in
+    three places. Rule 4 cites the lint boundary at `eslint.config.js:49` and `:355`, which ticket 05 removes. Rule
+    6 runs the model "below the cooling effect's onset" for the base limits: the tracer runs it at the lowest y of
+    the chart's Axis range (`core/charts/adaptiveZones.ts:73`), 10 °C on both registered charts, below the onset;
+    on a chart whose y range starts at or above the onset both pairs of runs give the shifted limits, and each upper
+    limit is the shifted line end to end. The Rejected list named "merging `AdaptiveAshraeBand` and
+    `AdaptiveEnCategory` during the move", a move of the zone files into the library; the zone files were deleted
+    instead, with both types, so the clause is removed. Outside the decision, the Consequences bullet that calls
+    `src/temporary-library/` "a third lint boundary beside `core/` and `ui/charts/`" names the same removed boundary,
+    and the one that sanctions `adaptive_ashrae_zone`'s read of the running-mean bound names a deleted file.
 
 ## Consequences
 

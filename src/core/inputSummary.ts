@@ -2,7 +2,7 @@ import { copy } from "$lib/text/copy";
 import { boundsBrokenLines, type ViolationRow } from "./applicability";
 import type { BandList } from "./bands";
 import { optionsReader } from "./libraryInputs";
-import { optionsOf, standardOf, type ModelDeclaration } from "./modelDeclaration";
+import { choiceLabelOf, optionsOf, standardOf, type ModelDeclaration } from "./modelDeclaration";
 import { formatNumber } from "./numberFormat";
 import { quantities, type Quantity } from "./quantities";
 import { enteredValue, panelQuantities, type Slot } from "./slot";
@@ -36,7 +36,8 @@ export type InputSummary = readonly (readonly string[])[];
  * its rows as the input panel lists them for its slot, its options and its
  * atmospheric pressure, and, where its run broke a bound, the bounds icon's
  * heading and one line per bound in its row's sentence (decision 84, rule
- * 8); then, given the Band list the chart paints, its Edges. No line names an
+ * 8); then, given the Band list the chart paints, its Edges, on the
+ * output it is painted over. No line names an
  * entry mode: a run's rows are those of its own modes, and their quantities
  * say which. It holds no outputs.
  */
@@ -44,12 +45,14 @@ export function inputSummary(parts: {
   model: ModelDeclaration;
   runs: readonly DrawnRun[];
   unitSystem: UnitSystem;
+  /** The output the chart scans, which {@link bands} cuts; `null` where it scans nothing. */
+  output: Quantity | null;
   bands: BandList | null;
 }): InputSummary {
-  const { model, runs, unitSystem, bands } = parts;
+  const { model, runs, unitSystem, output, bands } = parts;
   const standard = standardOf(model);
   const modelLine = standard === undefined ? model.info.label : copy.summaryModel(model.info.label, standardEntryFor(standard).label);
-  const edges = bands && model.scan ? [[edgesLine(model.scan.output, bands, unitSystem)]] : [];
+  const edges = output && bands ? [[edgesLine(output, bands.edges, unitSystem)]] : [];
   return [[modelLine], ...runs.map((run) => runLines(model, run, unitSystem)), ...edges];
 }
 
@@ -61,7 +64,9 @@ function runLines(model: ModelDeclaration, run: DrawnRun, unitSystem: UnitSystem
     ...panelQuantities(model, slot).map((quantity) =>
       valueLine(quantity, enteredValue(slot, quantity, model, atmosphericPressure), unitSystem),
     ),
-    ...optionsOf(model).map((option) => copy.summaryValue(option.label, options(option) ? copy.yes : copy.no)),
+    ...optionsOf(model).map((option) =>
+      copy.summaryValue(option.label, option.kind === "switch" ? (options(option) ? copy.yes : copy.no) : choiceLabelOf(option, options(option))),
+    ),
     valueLine(quantities.p_atm, atmosphericPressure, unitSystem),
     // One line a bound: a line holding them all runs off the single-column Image, which wraps nothing.
     ...boundsBrokenLines(violations, unitSystem),
@@ -75,8 +80,8 @@ function valueLine(quantity: Quantity, value: number | undefined, unitSystem: Un
   return copy.summaryValue(labelWithUnit(quantity, unit), shown);
 }
 
-/** The Band list's Edges in order, in `output`'s display unit, as the Bands table's Edge column reads them. */
-function edgesLine(output: Quantity, bands: BandList, unitSystem: UnitSystem): string {
+/** A Band list's `edges` in order, in `output`'s display unit, as the Bands table's Edge column reads them. */
+function edgesLine(output: Quantity, edges: readonly number[], unitSystem: UnitSystem): string {
   const unit = displayUnitFor(output, unitSystem);
-  return copy.summaryEdges(labelWithUnit(output, unit), bands.edges.map((edge) => formatNumber(unit.fromSi(edge))).join(", "));
+  return copy.summaryEdges(labelWithUnit(output, unit), edges.map((edge) => formatNumber(unit.fromSi(edge))).join(", "));
 }
