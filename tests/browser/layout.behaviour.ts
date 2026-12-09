@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { Standard } from "jsthermalcomfort";
 import { readFileSync } from "node:fs";
 import { standardOf } from "../../src/core/modelDeclaration";
+import { palette } from "../../src/core/palette";
 import { registeredModels } from "../../src/models";
 import { exploreSegmentsOf } from "../../src/routes/routeModels";
 
@@ -21,8 +22,10 @@ import { exploreSegmentsOf } from "../../src/routes/routeModels";
 /** ASHRAE 55's two models: PMV has a chart of both types. */
 const PMV_ADDRESS = "/standard/ashrae-55-2023/pmv-ppd-ashrae";
 const ADAPTIVE_ADDRESS = "/standard/ashrae-55-2023/adaptive-ashrae";
-/** The default model's Standard page, where the header's mark goes: PMV (ASHRAE 55)'s. */
+/** The default model's Standard page, where the header's marks go: PMV (ASHRAE 55)'s. */
 const DEFAULT_ADDRESS = PMV_ADDRESS;
+/** The header's link's name, its two marks' (ADR-0002 decision 99, rule 1). */
+const HEADER_MARKS = /The University of Sydney\s*University of California, Berkeley/;
 /** PMV (ISO 7730), whose bounds the default model's do not all contain: metabolic rate from 0.8 met, not 1. */
 const ISO_ADDRESS = "/standard/iso-7730-2025/pmv-ppd-iso";
 /** Explore, whose model select offers every registered model. */
@@ -854,10 +857,10 @@ async function frame(page: Page) {
     /** The frame's width and how far inside it each band's first and last item stands. */
     inside: {
       width: frameEnd - frameStart,
-      markFromStart: await fromStart(banner.getByRole("link", { name: "Center for the Built Environment" })),
+      markFromStart: await fromStart(banner.getByRole("link", { name: HEADER_MARKS })),
       documentationToEnd: await toEnd(banner.getByRole("link", { name: DOCUMENTATION, exact: true })),
       footerTextFromStart: await fromStart(footer.locator("p").first()),
-      footerMarksToEnd: await toEnd(footer.getByRole("link", { name: "University of California, Berkeley" })),
+      footerMarksToEnd: await toEnd(footer.getByRole("link", { name: "Center for the Built Environment" })),
     },
   };
 }
@@ -920,9 +923,7 @@ test("below 768 px, the sidebar is a sheet that the header's toggle opens and Es
 
   expect((await boundingBoxOf(page.getByRole("main"))).x).toBe(0);
   await expect(page.getByRole("group", { name: "Settings" })).toHaveCount(0);
-  expect((await boundingBoxOf(toggle)).x).toBeLessThan(
-    (await boundingBoxOf(page.getByRole("link", { name: "Center for the Built Environment" }).first())).x,
-  );
+  expect((await boundingBoxOf(toggle)).x).toBeLessThan((await boundingBoxOf(page.getByRole("banner").getByRole("heading", { level: 1 }))).x);
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
 
   // The toggle is the header's first stop by keyboard.
@@ -962,7 +963,7 @@ test("at 375 × 800, the header's first control is the toggle, and the sheet sho
 });
 
 /**
- * On a phone the header holds the toggle, the mark and the title, which may
+ * On a phone the header holds the toggle and the title, which may
  * wrap to two lines inside the band, and Documentation is the sheet's last
  * Tools item; the footer's marks wrap under its text. On a desktop
  * Documentation ends the header and the footer is one row (decision 87,
@@ -986,7 +987,7 @@ test.describe("the header and the footer on a phone and on a desktop", () => {
       const inWindow = await pageWidth(page);
 
       await expect(banner.getByRole("link", { name: DOCUMENTATION, exact: true })).toHaveCount(0);
-      for (const item of [sidebarToggle(page), banner.getByRole("link", { name: "Center for the Built Environment" }), title]) {
+      for (const item of [sidebarToggle(page), title]) {
         const box = await boundingBoxOf(item);
         expect(box.x + box.width).toBeLessThanOrEqual(inWindow);
       }
@@ -1011,7 +1012,7 @@ test.describe("the header and the footer on a phone and on a desktop", () => {
       const footer = page.getByRole("contentinfo");
       const inWindow = await pageWidth(page);
 
-      for (const name of ["Center for the Built Environment", "University of California, Berkeley"]) {
+      for (const name of ["IEQ+ Lab", "Center for the Built Environment"]) {
         const mark = await boundingBoxOf(footer.getByRole("link", { name }));
         expect(mark.x + mark.width).toBeLessThanOrEqual(inWindow);
       }
@@ -1097,7 +1098,7 @@ test.describe("links to other sites", () => {
     await expectNoRoomTaken(documentation);
 
     const footer = page.getByRole("contentinfo");
-    const names = ["Licence", "Code", "https://doi.org/10.1016/j.softx.2020.100563", "Center for the Built Environment", "University of California, Berkeley"];
+    const names = ["Licence", "Code", "https://doi.org/10.1016/j.softx.2020.100563", "IEQ+ Lab", "Center for the Built Environment"];
     for (const name of names) {
       const link = footer.getByRole("link", { name: `${name} ${NEW_TAB}`, exact: true });
       await expectNewTab(link);
@@ -1174,7 +1175,7 @@ test.describe("the sidebar's toggle", () => {
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
 
-    await page.getByRole("banner").getByRole("link", { name: "Center for the Built Environment" }).click();
+    await page.getByRole("banner").getByRole("link", { name: HEADER_MARKS }).click();
     await expect(page).toHaveURL((url) => url.pathname === DEFAULT_ADDRESS);
     await expect(card(page, "Inputs")).toBeVisible();
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
@@ -1824,17 +1825,17 @@ test.describe("the sidebar's headings and the one radius", () => {
 });
 
 /**
- * The header's mark is a link to the default model's address, and a plain
+ * The header's marks are one link to the default model's address, and a plain
  * click on it is in-app navigation as a Standard link's is (ADR-0002 decision
  * 73, rule 5): the values travel, and a value the default model cannot judge
  * is asked about.
  */
 test.describe("the header's mark", () => {
-  const mark = (page: Page) => page.getByRole("banner").getByRole("link", { name: "Center for the Built Environment" });
+  const mark = (page: Page) => page.getByRole("banner").getByRole("link", { name: HEADER_MARKS });
   const dryBulbTemperature = (page: Page) => page.getByRole("spinbutton", { name: /^Dry-bulb air temperature/ });
   const metabolicRate = (page: Page) => page.getByRole("spinbutton", { name: /^Metabolic rate/ });
 
-  test("links to the default model's address, and the footer's marks to their institutions", async ({ page }) => {
+  test("links to the default model's address, and each of the footer's marks to its laboratory", async ({ page }) => {
     await openStandard(page, 1440);
     const footer = page.getByRole("contentinfo");
 
@@ -1843,9 +1844,9 @@ test.describe("the header's mark", () => {
       "href",
       "https://cbe.berkeley.edu/",
     );
-    await expect(footer.getByRole("link", { name: "University of California, Berkeley" })).toHaveAttribute(
+    await expect(footer.getByRole("link", { name: "IEQ+ Lab" })).toHaveAttribute(
       "href",
-      "https://www.berkeley.edu/",
+      "https://www.sydney.edu.au/architecture/our-research/research-labs-and-facilities/indoor-environmental-quality-lab.html",
     );
   });
 
@@ -2094,6 +2095,29 @@ test.describe("the result table's columns", () => {
     });
   }
 
+  // The yes-or-no outputs lead and the limits drop "acceptability" from their headings, with which the table fits
+  // its card under Compare (ADR-0002 decision 98, rules 3 and 4).
+  test("at 1440 × 900, Adaptive (ASHRAE 55) reads Input, 80% acceptability, 90% acceptability, Comfort temperature, then the 80% and the 90% lower and upper limit, and with Compare on its table scrolls nothing sideways", async ({ page }) => {
+    await openStandard(page, 1440, ADAPTIVE_ADDRESS);
+    await expect(headings(page)).toHaveText([
+      "Input",
+      "80% acceptability",
+      "90% acceptability",
+      "Comfort temperature",
+      "80% lower limit",
+      "80% upper limit",
+      "90% lower limit",
+      "90% upper limit",
+    ]);
+
+    await page.getByRole("switch", { name: "Compare", exact: true }).click();
+    await expect(card(page, "Results").getByRole("row", { name: /Input 2/ })).toBeVisible();
+    const { inside, outside } = await card(page, "Results")
+      .getByRole("region")
+      .evaluate((region) => ({ inside: region.scrollWidth, outside: region.clientWidth }));
+    expect(inside, `the table's scroll region is ${inside} px wide inside and ${outside} px outside`).toBeLessThanOrEqual(outside);
+  });
+
   // The Input column is as wide as what it holds, the value columns share the rest (decision 85, as amended
   // 2026-10-28), and the heading row is as tall as its line and the body cells' padding, not the primitive's 40 px.
   // Explore compares slot 1 alone, so it has no Compare to turn on.
@@ -2117,6 +2141,46 @@ test.describe("the result table's columns", () => {
       }
     });
   }
+});
+
+/**
+ * A yes-or-no output's Yes is written in the palette's `success` and its No in `destructive`; the dash that stands
+ * for a Violation stays in the text's ink (ADR-0002 decision 98, rule 1).
+ */
+test.describe("a yes-or-no output's colour", () => {
+  /** A palette colour as the browser reports a computed one. */
+  const computedColorOf = (hex: string) => `rgb(${[1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).join(", ")})`;
+  /** PMV (ASHRAE 55)'s Compliance cell, the last of the first slot's row. */
+  const complianceCell = (page: Page) => card(page, "Results").getByRole("table").getByRole("row").nth(1).getByRole("cell").last();
+
+  test("at 1440 × 900, PMV (ASHRAE 55)'s Compliance reads Yes in the success colour at the defaults, No in the destructive colour at 35 °C, and a dash in the text's colour at 0.9 m/s without local control", async ({ page }) => {
+    await openStandard(page, 1440, PMV_ADDRESS);
+    const compliance = complianceCell(page);
+    await expect(compliance).toHaveText("Yes");
+    await expect(compliance).toHaveCSS("color", computedColorOf(palette.success));
+
+    const temperature = page.getByRole("spinbutton", { name: /^Dry-bulb air temperature/ });
+    const atDefault = await temperature.inputValue();
+    await temperature.fill("35");
+    await temperature.press("Enter");
+    await expect(compliance).toHaveText("No");
+    await expect(compliance).toHaveCSS("color", computedColorOf(palette.destructive));
+
+    await temperature.fill(atDefault);
+    await temperature.press("Enter");
+    await expect(compliance).toHaveText("Yes");
+    const airSpeed = page.getByRole("spinbutton", { name: /^Air speed/ });
+    await airSpeed.fill("0.9");
+    await airSpeed.press("Enter");
+    await expect(compliance).toHaveText("—");
+    await expect(compliance).toHaveCSS("color", computedColorOf(palette.foreground));
+  });
+
+  test("at 1440 × 900 on Explore, PMV (ASHRAE 55)'s Compliance reads Yes in the success colour at the defaults", async ({ page }) => {
+    await openStandard(page, 1440, EXPLORE_ADDRESS);
+    await expect(complianceCell(page)).toHaveText("Yes");
+    await expect(complianceCell(page)).toHaveCSS("color", computedColorOf(palette.success));
+  });
 });
 
 /** The Results card holds the result table only: no line under the table names the standard (ADR-0002 decision 86, rule 4). */
