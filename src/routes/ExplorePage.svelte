@@ -17,6 +17,7 @@
   import PlotlyChart from "$lib/ui/charts/PlotlyChart.svelte";
   import BandsDialog from "$lib/ui/inputs/BandsDialog.svelte";
   import ChartControls from "$lib/ui/inputs/ChartControls.svelte";
+  import ChartSettingsDialog from "$lib/ui/inputs/ChartSettingsDialog.svelte";
   import ChartTypeSelect from "$lib/ui/inputs/ChartTypeSelect.svelte";
   import ExportImageDialog from "$lib/ui/inputs/ExportImageDialog.svelte";
   import InputCalculators from "$lib/ui/inputs/InputCalculators.svelte";
@@ -31,7 +32,7 @@
   import ResultTable from "$lib/ui/results/ResultTable.svelte";
   import { Separator } from "$lib/ui/primitives/separator";
   import { inAppLinkTo, inAppNavigation } from "./inAppNavigation";
-  import { defaultModel, followAddress, modelChoicesOn } from "./navigation";
+  import { defaultModel, documentationPath, followAddress, modelChoicesOn } from "./navigation";
   import PageNavigation from "./PageNavigation.svelte";
 
   // The app's one session, which the address moves (`App.svelte`).
@@ -68,19 +69,25 @@
   // switch from this page tells the address once landed, after its question's
   // yes, and back and forward move it themselves. An address on Standard
   // shows nothing here. The app hears every address first, so the session has
-  // moved by now.
+  // moved by now. A Bands dialog left open over a back or forward holds a
+  // draft of the chart that was left, so it is closed first, its draft dropped
+  // as its Close drops one, and the model now shown is judged like any other.
   onDestroy(
     followAddress((address) => {
       if (address.page !== page.explore || session.chart === shownChart) {
         return;
       }
       shownChart = session.chart;
+      bandsDialog?.close();
       showBandsIfUnset();
     }),
   );
 </script>
 
-<PageFrame mark={inAppLinkTo({ page: page.standard, model: defaultModel() }, inApp.follow)}>
+<PageFrame
+  mark={inAppLinkTo({ page: page.standard, model: defaultModel() }, inApp.follow)}
+  documentation={documentationPath}
+>
   {#snippet navigation()}
     <PageNavigation {session} onfollow={inApp.follow} />
   {/snippet}
@@ -143,6 +150,10 @@
   {#snippet chartActions()}
     <Inline gap="2" align="center">
       <BandsDialog bind:this={bandsDialog} model={session.model} chart={session.chart} unitSystem={session.unitSystem} />
+      <!-- Made anew for another model, so one left open over a back or forward closes, its draft of the chart left dropped. -->
+      {#key session.model}
+        <ChartSettingsDialog {session} sweeps={computation.axisSweeps} unitSystem={session.unitSystem} />
+      {/key}
       <ExportImageDialog
         bind:open={imageDialogOpen}
         chart={computation.chart}
@@ -163,7 +174,14 @@
       {#if computation.chart}
         <div class="chart-area">
           <ChartLegend groups={computation.chart.legend} />
-          <PlotlyChart spec={computation.chart} />
+          <PlotlyChart
+            spec={computation.chart}
+            onzoom={(zoom) => {
+              if (computation.axisSweeps) {
+                session.chart.zoomTo(zoom, computation.axisSweeps, session.unitSystem);
+              }
+            }}
+          />
         </div>
       {/if}
     </Stack>

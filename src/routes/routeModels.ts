@@ -79,7 +79,7 @@ export function modelChoicesOn(
  * standard, in the order `models` first names each, under its entry; then one
  * group of the models with no standard, when there are any.
  */
-function modelGroupsOf(models: readonly ModelDeclaration[]): ModelGroup[] {
+export function modelGroupsOf(models: readonly ModelDeclaration[]): ModelGroup[] {
   const groups: { standard: StandardEntry; models: ModelDeclaration[] }[] = [];
   const withoutStandard: ModelDeclaration[] = [];
   for (const model of models) {
@@ -107,7 +107,7 @@ export function defaultModel(): ModelDeclaration {
 }
 
 /** `standardOf(model)`, or throws when the model has none (an Explore-only model has no Standard page). */
-export function requireStandard(model: ModelDeclaration): StandardId {
+function requireStandard(model: ModelDeclaration): StandardId {
   const standard = standardOf(model);
   if (!standard) {
     throw new Error(`${model.info.label} has no standard and no Standard page`);

@@ -29,9 +29,62 @@ export const copy = {
   // The header's first control, which collapses the sidebar, is named for it (decision 87, rule 1).
   sidebar: "Sidebar",
   documentation: "Documentation",
-  // The user guide on the rewrite's branch, where it lives until the rewrite reaches `main` (the rewrite plan's
-  // Phase 6 item 6 points it back).
-  documentationAddress: `${REPOSITORY}/blob/dev/docs/user-guide.md`,
+  // The header's title on Documentation. The dot stays with the last word where the title wraps.
+  documentationTitle: "CBE Thermal Comfort Tool ·\u00a0Documentation",
+  // Documentation's topics (ADR-0003's note on topics): the sidebar's name, its two groups and its list of standards, and
+  // the topics that no standard names. A written topic's Markdown file repeats its name as its title.
+  topics: "Topics",
+  usingTheTool: "Using the tool",
+  models: "Models",
+  standards: "Standards",
+  topicLabels: {
+    howItWorks: "How it works",
+    standardPage: "Standard page",
+    explorePage: "Explore page",
+    calculatorsUnitsSharingAndExport: "Calculators, units, sharing and export",
+    otherModels: "Other models",
+  },
+  // Documentation's search (ADR-0003's note on topics): the header's button, the dialog's title, and its box's hint.
+  search: "Search",
+  searchDocumentation: "Search Documentation",
+  searchPlaceholder: "A word, a model, an input or an output…",
+  searchEmpty: "Nothing found.",
+  // The name of a topic's table of contents.
+  onThisTopic: "On this topic",
+  // Documentation's link to the page the session is on, in the header and on a phone in the sheet (ADR-0003 rule 1).
+  toTheTool: "Go to the tool",
+  // The link on a standard's topic to its publisher's page.
+  officialPageOf: (standard: string) => `Official page of ${standard}`,
+  // pythermalcomfort's models page, which a model's block of the model reference links to at the model's anchor
+  // (ADR-0003 rule 3). Read 2026-12-16: it carries `id="pythermalcomfort.models.<name>.<name>"` for every registered model.
+  pythermalcomfortModelsAddress: "https://pythermalcomfort.readthedocs.io/en/latest/documentation/models.html",
+  // The number under the end of a range bar that its bound leaves open: the bar goes on past it.
+  rangeOpenAbove: (end: string) => `${end}+`,
+  rangeOpenBelow: (end: string) => `<${end}`,
+  // Documentation's model reference (ADR-0003 rule 4): a block's links, its tables' captions and column headings, and
+  // the key to its range bars. A bound is a limit on screen, the standards' word.
+  inPythermalcomfort: (model: string) => `${model} in pythermalcomfort's documentation`,
+  onPage: (model: string, page: string) => `${model} on the ${page} page`,
+  referenceInput: "Input",
+  referenceDefault: "Default",
+  referenceBound: "Limit",
+  referenceBoundSetBy: "Limit set by",
+  referenceRange: "Range",
+  referenceNoBound: "No limit",
+  boundSetBy: { library: "Library", app: "App", none: "None" },
+  referenceOptions: "Options",
+  referenceOption: "Option",
+  referenceOutputs: "Outputs",
+  referenceOutput: "Output",
+  referenceUnit: "Unit",
+  referenceBands: "Bands",
+  referenceKey: {
+    library: "The library sets the limit",
+    app: "The app applies the limit every value of that kind has",
+    none: "No limit: a dashed bar spans the range the chart draws",
+    default: "Default value",
+    open: "A bar that fades has no limit on that side",
+  },
   // The beta notice above the header, and its link to the feedback survey (ADR-0002 decision 97).
   betaNotice: "This is a beta version. Not all results may be accurate.",
   sendFeedback: "Send feedback",
@@ -147,6 +200,10 @@ export const copy = {
   boundsBrokenHeading: "Calculated, but outside these limits:",
   // One broken applicability row: `bound` already carries its unit.
   boundSentence: (label: string, bound: string) => `${label} must be ${bound}`,
+  // A bound with both ends, formatted: alone (a box's line, the switch dialog's Limits) and in a bound sentence, where
+  // the dash between a negative minimum and the maximum read as a second minus (ADR-0002 decision 101, rule 1).
+  boundRange: (min: string, max: string) => `${min} – ${max}`,
+  boundBetween: (min: string, max: string) => `between ${min} and ${max}`,
   // The model-switch dialog (ADR §4.5, ADR-0002 decision 32). Its own column
   // headings: "Input" heads quantity labels here and slot labels in the result
   // table, so the two are not one string.
@@ -185,6 +242,9 @@ export const copy = {
       : `${subject} was not changed to ${value}, which would put other values out of range. ${reasons.join(". ")}. Change them first.`,
   // A run that broke a bound it did not break before (decision 84, rule 8): each reason is a bound sentence.
   boundsBrokenToast: (reasons: readonly string[]) => `Calculated, but outside ${reasons.length === 1 ? "a limit" : "limits"}. ${reasons.join(". ")}.`,
+  // A failed run, one the library threw on (decision 90, rule 7, as noted 2026-12-14): the name of its result row's
+  // icon, and its slot's toast.
+  runFailed: "The model could not calculate a result from these inputs.",
   // An Image of the chart (ADR-0002 decision 64, rules 6 and 8).
   exportImage: "Export image",
   imageTitle: "Title",
@@ -193,6 +253,14 @@ export const copy = {
   imageDownload: "Download",
   imageFailedToast: "The image could not be made.",
   imageIncludesSummaryAndFooter: "Include input summary and footer",
+  // Documentation's table of an Image's printed facts (ADR-0003's note on topics, rule 7): its caption and its rows'
+  // names, `size` and `format` being the dialog's labels.
+  imageReference: "Sizes, resolution and lettering",
+  imageWidth: (size: string) => `Width, ${size}`,
+  imageFormats: "Formats",
+  imageResolution: (format: string) => `${format} resolution`,
+  imageTitleLettering: "Lettering, title",
+  imageOtherLettering: "Lettering, all other text",
   // A standard's label, `ASHRAE 55:2023`, as the sidebar, the Explore select's group heading and the Input summary
   // write it (decision 86, rule 2): the colon for every body.
   standardLabel: (bodyAndNumber: string, year: string) => `${bodyAndNumber}:${year}`,
@@ -208,6 +276,8 @@ export const copy = {
   // A yes-or-no result cell (`acceptability_80`, `compliance`).
   yes: "Yes",
   no: "No",
+  // The Band badge past a classifier's last category, the library's "none": "Outside IV" for ISO 7730.
+  outsideCategory: (lastCategory: string) => `Outside ${lastCategory}`,
   slotLabel: (index: number) => `Input ${index + 1}`,
   // The chart marker's legend item while its slot has no label: the one slot of a page that compares nothing. Its
   // own string beside the two "Input" column headings, three places that say the word.
@@ -237,6 +307,25 @@ export const copy = {
   // The line under the plot of a slot whose Comfort zones are all empty, whatever emptied them (ADR-0002 decision 83
   // rule 1, as noted 2026-10-22).
   noComfortZone: "No comfort zone at these inputs.",
+  // The Chart settings dialog (ADR-0002 decision 102): each axis's Shown range on both pages, the Slot colours on
+  // Standard alone.
+  chartSettings: "Chart settings",
+  // The modebar button that returns the chart to its whole axis ranges, Plotly's Autoscale renamed (rule 3).
+  resetAxes: "Reset axes",
+  chartSettingsDescription: "Show part of each axis, within the model's range. Zooming the chart sets the same range.",
+  chartSettingsAxes: "Axes",
+  chartSettingsColours: "Colours",
+  chartSettingsFrom: "From",
+  chartSettingsTo: "To",
+  chartSettingsNotRising: "From must be below To.",
+  chartSettingsResetColour: "Reset",
+  chartSettingsReset: "Reset to defaults",
+  chartSettingsApply: "Apply",
+  // `axis` is the axis title with its unit, `end` From or To.
+  chartSettingsEnd: (axis: string, end: string) => `${axis}, ${end}`,
+  // `slot` is the slot's label, or `unnamedMarker` while the slots are not named.
+  chartSettingsColour: (slot: string) => `${slot} colour`,
+  chartSettingsResetColourOf: (slot: string) => `Reset ${slot} colour`,
   // The Bands table on Explore (ADR-0002 decision 59), in a dialog the chart's heading row opens (decision 73, rule 8).
   bands: "Bands",
   bandsReset: "Reset bands",

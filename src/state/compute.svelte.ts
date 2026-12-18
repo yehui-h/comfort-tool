@@ -4,17 +4,19 @@ import type { BandList } from "$lib/core/bands";
 import type { ChartRequest } from "$lib/core/charts/chartRequest";
 import type { ChartSpec } from "$lib/core/charts/chartSpec";
 import { adaptiveSpec } from "$lib/core/charts/adaptiveChart";
+import { axisSweepsOf, type AxisSweeps } from "$lib/core/charts/axisSweeps";
 import { dynamicAxisQuantities, dynamicScanFrameFor, dynamicSpec, resolvedAxes } from "$lib/core/charts/dynamicChart";
 import { psychrometricScanFrameFor, psychrometricSpec } from "$lib/core/charts/psychrometricChart";
 import { scannedField, type ScanFrame, type ScannedField } from "$lib/core/charts/scan";
 import { chartType } from "$lib/core/chartType";
 import type { DrawnRun } from "$lib/core/inputSummary";
 import { firstScanOutputOf, type ChartAxes } from "$lib/core/modelDeclaration";
-import { runOn } from "$lib/core/modelRun";
+import { tryRunOn } from "$lib/core/modelRun";
 import { paintsBandsOn } from "$lib/core/page";
 import type { Quantity } from "$lib/core/quantities";
 import { areSameEntryModes, type ValueEntryModes } from "$lib/core/slot";
 import { slotAppearance, type SlotAppearance } from "$lib/core/slotAppearance";
+import { copy } from "$lib/text/copy";
 import type { InputSlot, Session, SlotPosition } from "./session.svelte";
 
 /**
@@ -94,22 +96,23 @@ export class Computation {
   /**
    * What every slot's scan of the chart on screen shares (ADR-0002 decision
    * 61): the psychrometric chart's frame, the dynamic chart's, or `null`
-   * while it is the adaptive chart, which scans nothing. It reads the output
-   * scanned and not the Band list, so a band edit rescans nothing.
+   * while it is the adaptive chart, which scans nothing, each across the
+   * chart's Shown ranges (decision 102, rule 5). It reads the output scanned
+   * and not the Band list, so a band edit rescans nothing.
    */
   readonly #scanFrame = $derived.by((): ScanFrame | null => {
     const session = this.#session;
     const atmosphericPressure = session.atmosphericPressure;
-    const { type, axes } = session.chart;
+    const { type, axes, shownRanges } = session.chart;
     const output = this.#scannedOutput;
     if (!output) {
       return null;
     }
     if (type === chartType.psychrometric) {
-      return psychrometricScanFrameFor(session.model, output, this.#entryModes, atmosphericPressure);
+      return psychrometricScanFrameFor(session.model, output, this.#entryModes, atmosphericPressure, shownRanges);
     }
     return type === chartType.dynamic && axes
-      ? dynamicScanFrameFor(session.model, output, axes, this.#entryModes, atmosphericPressure)
+      ? dynamicScanFrameFor(session.model, output, axes, this.#entryModes, atmosphericPressure, shownRanges)
       : null;
   });
 
@@ -121,6 +124,12 @@ export class Computation {
   });
 
   readonly #drawnAxes = $derived.by((): DrawnAxes | null => drawnAxesOf(this.#session));
+
+  readonly #axisSweeps = $derived.by((): AxisSweeps | null => {
+    const session = this.#session;
+    const { type, axes } = session.chart;
+    return axisSweepsOf(session.model, type, axes, this.#entryModes, session.atmosphericPressure);
+  });
 
   constructor(session: Session) {
     this.#session = session;
@@ -164,6 +173,15 @@ export class Computation {
   get drawnAxes(): DrawnAxes | null {
     return this.#drawnAxes;
   }
+
+  /**
+   * The two axes of {@link chart}, each across its whole axis range: what the
+   * Chart settings dialog narrows and a zoom is cut to (ADR-0002 decision
+   * 102); `null` while no chart is drawn.
+   */
+  get axisSweeps(): AxisSweeps | null {
+    return this.#axisSweeps;
+  }
 }
 
 /**
@@ -194,20 +212,32 @@ export class SlotComputation {
     return slot;
   });
 
-  /** Named as the session says its slots are, so it follows Compare and the page. */
-  readonly #appearance = $derived.by((): SlotAppearance => slotAppearance(this.position, this.#session.slotsNamed));
+  /** Named and coloured as the session says its slots are, so it follows Compare, the Slot colours and the page. */
+  readonly #appearance = $derived.by(
+    (): SlotAppearance => slotAppearance(this.position, this.#session.slotsNamed, this.#session.drawnSlotColor(this.position)),
+  );
 
   // No `$state.raw` guard is needed on what comes out: `$derived` leaves an
   // object as it is rather than wrapping it in a deep proxy, so the outputs,
   // the chart spec and the Quantity objects keep the identity the library and
   // `core/quantities.ts` gave them.
-  readonly #outputs = $derived.by((): ModelOutputs =>
-    runOn(this.#slot, this.#session.model, this.#session.atmosphericPressure),
+  //
+  // `null` for a failed run (`tryRunOn`). A derivation that threw would keep
+  // its readers on the last run's numbers while the inputs moved on, so the
+  // throw is caught there and the failed run is a value like any other, which
+  // the next run replaces, failed or not. What the library threw is written
+  // to the console as a warning, once a failed run: the page says only that
+  // the run failed, and the library's own reason is what a bug report needs.
+  readonly #outputs = $derived.by((): ModelOutputs | null =>
+    tryRunOn(this.#slot, this.#session.model, this.#session.atmosphericPressure, (thrown) =>
+      console.warn(copy.runFailed, thrown),
+    ),
   );
 
-  readonly #violations = $derived.by((): readonly ViolationRow[] =>
-    violationRows(this.#session.model, this.#outputs, this.#session.entryModes),
-  );
+  readonly #violations = $derived.by((): readonly ViolationRow[] => {
+    const outputs = this.#outputs;
+    return outputs ? violationRows(this.#session.model, outputs, this.#session.entryModes) : [];
+  });
 
   // Of a detached copy of the slot: a region's boundary runs the scanned slot
   // again when it is painted, and the live slot read then would make the
@@ -228,7 +258,7 @@ export class SlotComputation {
     this.#scanFrame = scanFrame;
   }
 
-  /** The hue {@link position} gives the slot, and its label while the session names its slots. */
+  /** The hue the slot is drawn in, its Slot colour on Standard or its position's palette colour, and its label while the session names its slots. */
   get appearance(): SlotAppearance {
     return this.#appearance;
   }
@@ -238,15 +268,20 @@ export class SlotComputation {
     return this.#slot;
   }
 
-  /** The model's outputs on the slot as it is. */
-  get outputs(): ModelOutputs {
+  /**
+   * The model's outputs on the slot as it is; `null` where the run failed,
+   * the library throwing on these inputs, which the result row shows as
+   * dashes and says in its icon and a toast (ADR-0002 decision 90, rule 7, as
+   * noted 2026-12-14).
+   */
+  get outputs(): ModelOutputs | null {
     return this.#outputs;
   }
 
   /**
    * Applicability rows the slot's run broke (`core/applicability.ts`),
    * reported on the rows of the session's entry modes, the ones the person
-   * sees (ADR-0002 decision 54).
+   * sees (ADR-0002 decision 54). None for a failed run, which reports none.
    */
   get violations(): readonly ViolationRow[] {
     return this.#violations;
@@ -286,6 +321,7 @@ function chartSpecOf(
     atmosphericPressure: session.atmosphericPressure,
     output,
     bands,
+    shownRanges: session.chart.shownRanges,
   };
   const { type, axes } = session.chart;
   if (type === chartType.psychrometric) {

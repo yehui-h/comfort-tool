@@ -40,6 +40,7 @@ export type QuantityKind =
   | "fraction"
   | "duration"
   | "mass"
+  | "evaporativeLoad"
   | "riskLevel"
   | "label"
   | "flag";
@@ -83,17 +84,58 @@ export interface Quantity {
   readonly kind: QuantityKind;
   /** Its text on screen, e.g. `"Dry-bulb air temperature"`. */
   readonly label: string;
+  /**
+   * Its Wikipedia article, the link an input's name is (ADR-0003 rule 5).
+   * Absent where no article fits; each one here was read before it was
+   * written, and none is guessed.
+   */
+  readonly wikipediaAddress?: string;
 }
 
 export const quantities = {
-  tdb: { key: "tdb", kind: "temperature", label: "Dry-bulb air temperature" },
-  tr: { key: "tr", kind: "temperature", label: "Mean radiant temperature" },
-  operative_tmp: { key: "operative_tmp", kind: "temperature", label: "Operative temperature" },
-  v: { key: "v", kind: "airSpeed", label: "Air speed" },
+  tdb: {
+    key: "tdb",
+    kind: "temperature",
+    label: "Dry-bulb air temperature",
+    wikipediaAddress: "https://en.wikipedia.org/wiki/Dry-bulb_temperature",
+  },
+  tr: {
+    key: "tr",
+    kind: "temperature",
+    label: "Mean radiant temperature",
+    wikipediaAddress: "https://en.wikipedia.org/wiki/Mean_radiant_temperature",
+  },
+  operative_tmp: {
+    key: "operative_tmp",
+    kind: "temperature",
+    label: "Operative temperature",
+    wikipediaAddress: "https://en.wikipedia.org/wiki/Operative_temperature",
+  },
+  v: {
+    key: "v",
+    kind: "airSpeed",
+    label: "Air speed",
+    wikipediaAddress: "https://en.wikipedia.org/wiki/Thermal_comfort#Air_speed",
+  },
   vr: { key: "vr", kind: "airSpeed", label: "Relative air speed" },
-  rh: { key: "rh", kind: "percentage", label: "Relative humidity" },
-  hr: { key: "hr", kind: "humidityRatio", label: "Humidity ratio" },
-  dew_point_tmp: { key: "dew_point_tmp", kind: "temperature", label: "Dew-point temperature" },
+  rh: {
+    key: "rh",
+    kind: "percentage",
+    label: "Relative humidity",
+    wikipediaAddress: "https://en.wikipedia.org/wiki/Humidity",
+  },
+  hr: {
+    key: "hr",
+    kind: "humidityRatio",
+    label: "Humidity ratio",
+    wikipediaAddress: "https://en.wikipedia.org/wiki/Psychrometrics#Terminology",
+  },
+  dew_point_tmp: {
+    key: "dew_point_tmp",
+    kind: "temperature",
+    label: "Dew-point temperature",
+    wikipediaAddress: "https://en.wikipedia.org/wiki/Dew_point",
+  },
   wet_bulb_tmp: { key: "wet_bulb_tmp", kind: "temperature", label: "Wet-bulb temperature" },
   // ISO 7730's `derived` key, and the one vapour-pressure quantity: the
   // entered vapour pressure is `rh / 100 × p_sat(tdb)`, the same quantity as
@@ -103,8 +145,18 @@ export const quantities = {
   // (ADR-0002 decision 49). Six of the library's model infos name it, none a
   // registered model's.
   p_atm: { key: "p_atm", kind: "atmosphericPressure", label: "Atmospheric pressure" },
-  met: { key: "met", kind: "metabolicRate", label: "Metabolic rate" },
-  clo: { key: "clo", kind: "clothingInsulation", label: "Clothing insulation" },
+  met: {
+    key: "met",
+    kind: "metabolicRate",
+    label: "Metabolic rate",
+    wikipediaAddress: "https://en.wikipedia.org/wiki/Thermal_comfort#Metabolic_rate",
+  },
+  clo: {
+    key: "clo",
+    kind: "clothingInsulation",
+    label: "Clothing insulation",
+    wikipediaAddress: "https://en.wikipedia.org/wiki/Clothing_insulation",
+  },
   // The clothing insulation corrected for the occupant's activity, which a
   // person enters under dynamic clothing entry (ADR-0002 decision 54). The
   // app's: a model info names `clo` alone, the key the entered clothing
@@ -135,7 +187,7 @@ export const quantities = {
   // PHS_INFO's outputs the Result table shows: the three maximum allowable
   // exposure times of ISO 7933, in the library's minutes, the rectal
   // temperature at the end of the exposure, and the sweat the whole person
-  // loses over it, in the library's grams. Its other outputs have no row.
+  // loses over it, in the library's grams.
   d_lim_t_re: { key: "d_lim_t_re", kind: "duration", label: "Exposure limit for rectal temperature" },
   d_lim_loss_50: { key: "d_lim_loss_50", kind: "duration", label: "Exposure limit for water loss, 50% of population" },
   d_lim_loss_95: { key: "d_lim_loss_95", kind: "duration", label: "Exposure limit for water loss, 95% of population" },
@@ -145,6 +197,12 @@ export const quantities = {
   t_cr: { key: "t_cr", kind: "temperature", label: "Core temperature" },
   t_sk: { key: "t_sk", kind: "temperature", label: "Skin temperature" },
   sweat_loss_g: { key: "sweat_loss_g", kind: "mass", label: "Sweat loss" },
+  // PHS_INFO's outputs neither the Result table nor a scan shows, which
+  // Documentation lists. The labels are the words of the library's docstring.
+  t_cr_eq: { key: "t_cr_eq", kind: "temperature", label: "Core temperature as a function of the metabolic rate" },
+  t_sk_t_cr_wg: { key: "t_sk_t_cr_wg", kind: "fraction", label: "Fraction of the body mass at the skin temperature" },
+  sweat_rate_watt: { key: "sweat_rate_watt", kind: "irradiance", label: "Evaporative heat flux due to sweating" },
+  evap_load_wm2_min: { key: "evap_load_wm2_min", kind: "evaporativeLoad", label: "Accumulated evaporative load" },
   // PHS_INFO's derived vapour pressure, bounded in kPa: a row of its own, as
   // UTCI's "pa (kPa)" is, so its Violation prints the library's kPa
   // unconverted (ADR-0002 decision 93 rule 11). PHS's derived `met`, in W/m²,
@@ -159,7 +217,12 @@ export const quantities = {
   t_high: { key: "t_high", kind: "temperature", label: "Threshold temperature for high risk" },
   t_extreme: { key: "t_extreme", kind: "temperature", label: "Threshold temperature for extreme risk" },
   recommendation: { key: "recommendation", kind: "label", label: "Recommendation" },
-  t_running_mean: { key: "t_running_mean", kind: "temperature", label: "Prevailing mean outdoor temperature" },
+  t_running_mean: {
+    key: "t_running_mean",
+    kind: "temperature",
+    label: "Prevailing mean outdoor temperature",
+    wikipediaAddress: "https://en.wikipedia.org/wiki/Thermal_comfort#Adaptive_comfort_model",
+  },
   tmp_cmf: { key: "tmp_cmf", kind: "temperature", label: "Comfort temperature" },
   tmp_cmf_80_low: { key: "tmp_cmf_80_low", kind: "temperature", label: "80% lower limit" },
   tmp_cmf_80_up: { key: "tmp_cmf_80_up", kind: "temperature", label: "80% upper limit" },

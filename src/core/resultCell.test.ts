@@ -8,7 +8,7 @@ import { palette } from "./palette";
 import type { ModelDeclaration } from "./modelDeclaration";
 import { runOn } from "./modelRun";
 import { DEFAULT_ATMOSPHERIC_PRESSURE, quantities, type Quantity } from "./quantities";
-import { formatResultCell, type ResultCell } from "./resultCell";
+import { bandLabelOf, formatResultCell, type ResultCell } from "./resultCell";
 import { defaultSlot, withEnteredValues } from "./slot";
 import { unitSystem } from "./unitSystem";
 
@@ -85,8 +85,8 @@ describe("formatResultCell", () => {
 
   it("formats a number in the display unit", () => {
     const outputs = outputsOf({ tmp_cmf: 24.567, pmv: 0.5 });
-    expect(formatResultCell(pmvPpdAshrae, outputs, q.tmp_cmf, unitSystem.si, noViolations)).toEqual(text("24.57 °C"));
-    expect(formatResultCell(pmvPpdAshrae, outputs, q.tmp_cmf, unitSystem.ip, noViolations)).toEqual(text("76.22 °F"));
+    expect(formatResultCell(pmvPpdAshrae, outputs, q.tmp_cmf, unitSystem.si, noViolations)).toEqual(text("24.6 °C"));
+    expect(formatResultCell(pmvPpdAshrae, outputs, q.tmp_cmf, unitSystem.ip, noViolations)).toEqual(text("76.2 °F"));
     expect(formatResultCell(pmvPpdAshrae, outputs, q.pmv, unitSystem.si, noViolations)).toEqual(text("0.5"));
   });
 
@@ -120,14 +120,18 @@ describe("formatResultCell", () => {
   });
 
   it("gives a dark band's badge a white foreground, and a band its palette leaves unpainted no fill", () => {
-    // A tdb of 5 °C puts PMV near -4.3: Cold, the first band, and past category IV, so "none".
+    // A tdb of 5 °C puts PMV near -4.3: Cold, the first band, and past category IV, the library's "none".
     const outputs = atDryBulbTemperature(pmvPpdIso, 5);
     expect(formatResultCell(pmvPpdIso, outputs, q.tsv, unitSystem.si, noViolations)).toEqual({
       kind: "band",
       label: "Cold",
       colors: { fill: coldFill, foreground: white },
     });
-    expect(formatResultCell(pmvPpdIso, outputs, q.category, unitSystem.si, noViolations)).toEqual({ kind: "band", label: "none", colors: undefined });
+    expect(formatResultCell(pmvPpdIso, outputs, q.category, unitSystem.si, noViolations)).toEqual({
+      kind: "band",
+      label: "Outside IV",
+      colors: undefined,
+    });
   });
 
   it("shows the Discomfort Index's condition as a Band badge, the index as a number in the display unit", () => {
@@ -159,5 +163,13 @@ describe("formatResultCell", () => {
     expect(formatResultCell(pmvPpdAshrae, outputs, q.tsv, unitSystem.si, brokenAirSpeed)).toEqual(formatResultCell(pmvPpdAshrae, outputs, q.tsv, unitSystem.si, noViolations));
     expect(formatResultCell(pmvPpdAshrae, outputs, q.tsv, unitSystem.si, brokenAirSpeed)).toMatchObject({ kind: "band", label: "Neutral" });
     expect(formatResultCell(pmvPpdAshrae, outputs, q.compliance, unitSystem.si, brokenAirSpeed)).toEqual(text("—"));
+  });
+});
+
+describe("bandLabelOf", () => {
+  it("reads \"none\" as outside the category before it where it is the last, and any other label as the library writes it", () => {
+    expect(bandLabelOf(["A", "B", "none"], "none")).toBe("Outside B");
+    expect(bandLabelOf(["A", "B", "none"], "B")).toBe("B");
+    expect(bandLabelOf(["A", "none", "B"], "none")).toBe("none");
   });
 });

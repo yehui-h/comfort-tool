@@ -23,7 +23,7 @@ The library's published metadata for one model (`<MODEL>_INFO`): the model's nam
 _Avoid_: schema, metadata object, model docs
 
 **Applicability**:
-The bounds within which a model's answer holds, published by the library per quantity. Every value a slot holds is within them: a draft past its bound is cut to the bound's end when it is committed, and a draft that would put a held humidity entry outside its bound, or whose cut would, is refused. An air speed or a clothing insulation is held to the model's bound for the relative air speed or the dynamic clothing insulation as it is, not converted; a run whose relative air speed or dynamic clothing insulation still breaks it is a violation. Where many values change at once, the values are cut to their bounds: a model switch lists the cut and asks first; an arrival by address cuts and says so in one toast, but a share link it would cut is refused; an entry-mode switch cuts what its conversion puts past a bound. A value a run derives or returns outside a bound is a violation, calculated and marked on its result row.
+The bounds within which a model's answer holds, published by the library per quantity. Every value a slot holds that the session's model reads is within them: a draft past its bound is cut to the bound's end when it is committed, and a draft that would put a held humidity entry outside its bound, or whose cut would, is refused. A value another model left in the slot is not judged until a model that reads it is switched to. An air speed or a clothing insulation is held to the model's bound for the relative air speed or the dynamic clothing insulation as it is, not converted; a run whose relative air speed or dynamic clothing insulation still breaks it is a violation. Where many values change at once, the values are cut to their bounds: a model switch lists the cut and asks first; an arrival by address cuts and says so in one toast, but a share link it would cut is refused; an entry-mode switch cuts what its conversion puts past a bound. A value a run derives or returns outside a bound is a violation, calculated and marked on its result row.
 _Avoid_: limit, range check, validation, clamp (for the cut, say what it does: cut to the bound)
 
 **Bound**:
@@ -38,13 +38,25 @@ _Avoid_: invalid (HTML's word, which the number box's own prop keeps), violation
 A bound a completed run broke, as the library reports it among the run's outputs, a range row of its warnings: either the model's applicability, on a value the run derives or returns, or a requirement the standard sets on the conditions, such as ASHRAE 55's air-speed limit without local control. The number is calculated and shown; its row in the result table is marked, a bound on a corrected value reported on the value entered, and no yes-or-no answer is given beside it.
 _Avoid_: warning (the library's word for its rows), error, out of range, non-compliance
 
+**Above saturation**:
+Said of air that holds more water vapour than air at its dry-bulb temperature can: a humidity entry past what a relative humidity of 100 % converts to in its entry mode, a wet-bulb temperature above saturated air's included. Such air cannot exist. A slot never holds it, its humidity entry being out of range, and no chart gives a number for it: the psychrometric chart covers it, and a dynamic chart that sweeps the temperature under a held humidity entry leaves its cells without a number.
+_Avoid_: supersaturated, over-saturated, out of range (that is the entry against its bound), violation
+
 **Result table**:
-The table under Results that shows a run's outputs: a row per compared slot, a column per output the declaration lists, a classified output as a Band badge, a row marked where its run broke a bound. What it shows is the outputs, the library's word for what a model returns; "result" names only this table, its rows and the Results heading.
+The table under Results that shows a run's outputs: a row per compared slot, a column per output the declaration lists, a classified output as a Band badge, a row marked where its run broke a bound or failed. What it shows is the outputs, the library's word for what a model returns; "result" names only this table, its rows and the Results heading.
 _Avoid_: output table, results (for the outputs themselves)
 
 **Axis range**:
 How far a quantity is drawn on a chart. A viewport, declared by the model file; falls back to the applicability bounds only when nothing is declared.
 _Avoid_: limit, extent, domain
+
+**Shown range**:
+The part of an axis range a person chose to show, by typing it in the Chart settings dialog or by zooming. It lies inside the axis range, never past it, and is kept in the session and a share link; with none set the chart shows the whole axis range.
+_Avoid_: zoom (that is one way to set it), viewport, window, axis range (that is the model's)
+
+**Slot colour**:
+The colour a slot is drawn in on the Standard page: its marker, its Comfort zones, its swatches and its note. It starts as the colour of its position in the design's palette, and a person may choose another in the Chart settings dialog; the colour stays with the position across a model switch. The Explore page draws slot 1 in the palette's colour, since its Bands colour its chart.
+_Avoid_: hue (the code's word for the palette's default), theme, accent
 
 **Standard**:
 One published edition of a standard, as the library's `Standard` names it (`iso_7730_2025`), written with its year (`ISO 7730:2025`): what a sidebar item, a Standard page, a route segment and a model select's group are each one of. Its label and route segment are generated from the library's identifier. A model belongs to the standard its model info lists first; a model whose info lists none has no standard.
@@ -111,7 +123,7 @@ The pressure of the air every slot of a session describes: one value per session
 _Avoid_: environment, barometric pressure, altitude, pressure (alone, which may be the vapour pressure)
 
 **Comfort zone**:
-A region of a chart where a standard accepts the conditions: inside one limit it draws, with no bound the run is checked against broken, a yes or no. A standard with several limits has one zone per limit, nested. Where a zone stops, at its limit or where a bound ends it, is its boundary. It is not thermal sensation, which describes how a value feels; the two coincide only where a standard happens to draw its limit at a band's edge.
+A region of a chart where a standard accepts the conditions: inside one limit it draws, with no bound the run is checked against broken, a yes or no. A standard with several limits has one zone per limit, nested. Where a zone stops, at its limit, where a bound ends it or where a cell has no number, is its boundary. It is not thermal sensation, which describes how a value feels; the two coincide only where a standard happens to draw its limit at a band's edge.
 _Avoid_: compliance zone, comfort region, neutral band, polygon (that is its rendering); edge for its boundary (an Edge is a band's)
 
 **Band**:
@@ -127,7 +139,7 @@ The library's bins that cut one output into categories: its Edges, its labels an
 _Avoid_: scale, interval scale, bins (in prose), model with categories, category model (say a model whose output has a Classifier)
 
 **Band badge**:
-How the result table shows a classified output: the label of the Classifier's band the value falls in (for example "Neutral"), on a pill filled with that band's colour from its Palette, in that output's own column. A band without a colour gives an outlined pill. It reads the Classifier, never the Explore page's Band list.
+How the result table shows a classified output: the label of the Classifier's band the value falls in (for example "Neutral"), on a pill filled with that band's colour from its Palette, in that output's own column. A band without a colour gives an outlined pill. ISO 7730's Category past IV, which the library labels "none", reads "Outside IV". It reads the Classifier, never the Explore page's Band list.
 _Avoid_: swatch (that is a sample with no words), chip, tag, compliance (a yes or no is a column of its own)
 
 **Palette**:
@@ -142,12 +154,20 @@ _Avoid_: threshold, limit, cut-off
 One of the app's screens, each with its own address: Standard (a model under its standard, with Compare), Explore (any model, with the Band list editable) and Time-series. The page decides what the charts paint: Standard paints Comfort zones, Explore paints Bands. The Standard page of a model with no Comfort zone has no chart.
 _Avoid_: workspace, surface, view, tab, mode
 
+**Documentation**:
+The app's screen that explains the tool, in **Topics**: how it works, how to use it, and a reference for each registered model drawn from its **Declaration** and its **Model info**. It is not a **Page**: it paints no chart, and reading it changes nothing in the **Session**, from which it takes the unit system and the Page its link to the tool leads back to. What another site already explains about a quantity or a model is linked from it, not restated.
+_Avoid_: help, manual, user guide, docs page
+
+**Topic**:
+One part of **Documentation** with its own address and its own entry in Documentation's sidebar: a feature of the tool, one **Standard** with its models, or the models with no standard. A model is documented on one topic only.
+_Avoid_: page (a **Page** is Standard, Explore or Time-series), section (a heading within a topic), chapter, article
+
 **Scan**:
 A model's output computed over a grid of two quantities, from which a chart traces its Bands or its Comfort zones. The dynamic chart and the psychrometric chart are scans; the adaptive chart is not: its Comfort zones are the limit lines the model itself returns, drawn across the chart.
 _Avoid_: field (in prose), heatmap, grid (that is its resolution)
 
 **Image**:
-A file a person downloads of the chart a page shows: the chart and its legend and, unless left out, a title, an Input summary and a footer naming the tool, its version, the version of the library it calculates with and the date. It comes at the printed width of a single or a double column. It shows the chart as the session gives it, not as the person has zoomed it.
+A file a person downloads of the chart a page shows: the chart and its legend and, unless left out, a title, an Input summary and a footer naming the tool, its version, the version of the library it calculates with and the date. It comes at the printed width of a single or a double column. It shows the chart as the page does, its **Shown range** and **Slot colours** among the rest.
 _Avoid_: export (alone), screenshot, figure, download
 
 **Input summary**:

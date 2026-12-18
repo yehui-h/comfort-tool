@@ -47,10 +47,15 @@ describe("the kept text", () => {
 
   it("is nothing where the storage refuses a read, and keeps nothing of a write it refuses", () => {
     writeKeptText("v1.before");
-    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+    // The prototype is read off the storage the module calls, because that
+    // storage is not always an instance of the global `Storage`. On Node 26
+    // the test environment's `sessionStorage` is Node's own while `Storage`
+    // is jsdom's class, so a spy on `Storage.prototype` is never called there.
+    const storagePrototype = Object.getPrototypeOf(sessionStorage) as Storage;
+    vi.spyOn(storagePrototype, "getItem").mockImplementation(() => {
       throw new DOMException("Access is denied.", "SecurityError");
     });
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    vi.spyOn(storagePrototype, "setItem").mockImplementation(() => {
       throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
     });
 

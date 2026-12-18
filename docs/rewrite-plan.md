@@ -721,6 +721,50 @@ Calculation logic moves out into the forked `jsthermalcomfort` (`typescript` bra
 > tests in 69 files, `npm run check` with 0 errors and 0 warnings, `npm run lint` and `npm run build` clean, and
 > `npm run test:browser` at 255. Walked at 1440 × 900 (`.scratch/frontend-review-round-3/04-walk/`). **Next:
 > the user's merge of `round-3` into `dev`, the version bump and the deploy, then the replies on Linear.**
+>
+> **2026-12-16 — position, Documentation in the app built**: `.scratch/in-app-documentation/` tickets 01 to 08 landed
+> on the integration branch `t3/svelte-in-app-docs` from `21a33282`, ADR-0003, Phase 5e: the header and the footer
+> frame a screen without cards (`cad9e136`); `/documentation` draws one Markdown file, compiled by mdsvex 1.2.0
+> (`a34b0fa3`, `befccb12`, `c7aa0f27`); the header and the phone's sheet lead to it inside the app, and
+> `docs/user-guide.md` is deleted (`528a4e4a`); an input's name links to its quantity's Wikipedia article (`6a95fc5b`,
+> `1e907c64`); the model reference (`206b1bf8`, `6e361418`); the figure, the tables and the screenshots of sections
+> one to four, and `npm run screenshots` (`34c1723d`, `7bbe9e23`, `8d5c5a5a`). The close-out's fixes are `0e82c2aa` and
+> `a9f8c803`. ADR-0003 carries a note per rule; ADR-0001 §5, `docs/design.md` and GLOSSARY's **Documentation** follow.
+> `npm test` passes at 1576 tests in 71 files, `npm run check` with 0 errors and 0 warnings, `npm run lint` and
+> `npm run build` clean; `npm run test:browser` passes 282 and fails 8, `tests/browser/layout.behaviour.ts:884` at its 8
+> widths, which ticket 01 found failing with `21a33282`'s layout files too. Open for the user: a document load of
+> `/documentation` in a tab last on Explore leads back to the model's Standard page; PHS's four outputs listed by
+> library key. **Next: the user's review of the integration branch and its merge into `dev`.**
+>
+> **2026-12-17 — position, Documentation in topics built**: the single page of the note above was merged into `dev` on
+> 2026-12-16 by pull request 54 (`b81e50be`). Yehui then split it into topics, starting from a meeting with Federico
+> (ADR-0003's note on topics), and `.scratch/documentation-topics/` tickets 01 to 11 built that on
+> `t3/multi-page-documentation`, Phase 5f: a frame shared with the Pages (`de56a96e`), nine topics with a sidebar
+> (`347c52e9`, `a658d631`), a table of contents (`379af92f`), a search (`749f1a7c`, `9d316369`), links from a model to its
+> pages (`39b219fa`), a test of the interface's names in the text (`e4354bca`), and the text itself (`2f140941`, `750d903a`,
+> `150956d2`, `821a500d`). ADR-0003, ADR-0001 §5, `docs/design.md` and GLOSSARY's **Documentation** follow. `npm test`
+> passes at 1640 tests in 80 files, `npm run check` with 0 errors and 0 warnings, `npm run lint` and `npm run build` clean;
+> `npm run test:browser` passes 327 and fails 8, the widths of "the header and footer bands span the page's scroll
+> width", which fail on `dev` too. **Next: Yehui reads the topics and opens the official links
+> (`.scratch/documentation-topics/hand-over.md`), then one pull request into `dev`.**
+>
+> **2026-12-18 — position, Chart settings built**: ADR-0002 decision 102, proposed by Federico and reviewed by Yehui,
+> gives each chart a Chart settings dialog behind a gear beside Export image. It sets each axis's Shown range, cut to
+> the axis range, on both pages, and each slot's colour on the Standard page alone. A zoom writes the same range, the
+> scan follows it, and the kept text, share links and images carry both. Built on `feat/chart-settings`, pull request
+> #41. **Next: its text and screenshots in Documentation, then its merge into `dev`.**
+>
+> **2026-12-18 — position, a dynamic chart gives no number to air above saturation**: GitHub issue #57, decided by
+> ADR-0002 decision 61's note of 2026-12-18. A dynamic chart that sweeps the air temperature and no humidity leaves a
+> cell without a number where the slot's held humidity entry is above saturation at that temperature: no Band is painted
+> there, a Comfort zone stops where that air begins, and the hover reads "—". `.scratch/issue-57-saturation/` tickets 01
+> to 03 built it on `fix/dynamic-chart-above-saturation`: the slot module's `isAboveSaturation` (`22c5b625`), the scan
+> (`8c01c759`), the fixes of two code reviews, one by Claude and one by Gemini (`e5821f3e`, `41cfa074`), the registry's
+> test case narrowed (`262c356a`) and two paragraphs of Documentation written by Gemini (`65a803ca`, `bfb396dc`). `npm
+> test` passes at 1879 tests in 84 files, `npm run check` with 0 errors and 0 warnings, `npm run lint` and `npm run
+> build` clean; `npm run test:browser`, run at `bfb396dc`, passes 452 and fails 8, the widths of "the header and footer
+> bands span the page's scroll width", as in the note of 2026-12-17. **Next: one pull request into `dev` that closes
+> issue #57.**
 
 and the one rule is "**adding a model = one declaration file + one registry line, zero other files change**".
 
@@ -2021,6 +2065,53 @@ from Standard and Explore.
 
 ---
 
+## Phase 5e · Documentation in the app (added 2026-12-16)
+
+**Goal**: ADR-0003: Documentation is a screen of the app at `/documentation`, in place of `docs/user-guide.md` on GitHub.
+**Prerequisites**: none of the phases still open; it comes before the formal release (Phase 6 item 6).
+**Position**: built 2026-12-16 on the integration branch `t3/svelte-in-app-docs` and merged into `dev` the same day by
+pull request 54 (`b81e50be`). Phase 5f replaces its one screen of five sections with topics.
+
+1. The header and the footer frame a screen without cards.
+2. `/documentation` draws one Markdown file in five sections, and the header and the phone's sheet lead to it.
+3. An input's name links to its quantity's Wikipedia article.
+4. A figure, tables and screenshots explain the tool; `npm run screenshots` retakes the screenshots.
+5. The model reference has a block for every registered model, derived from the registry.
+
+**Done criteria**
+- A new model appears in the model reference with no file of Documentation changed.
+- Reading Documentation and coming back leaves the session as it was.
+- The four scripts pass, and `npm run test:browser` fails nothing it did not fail before this phase.
+
+---
+
+## Phase 5f · Documentation in topics (added 2026-12-17)
+
+**Goal**: ADR-0003's note on topics: a person finds one answer without scrolling past the others, and a high school student
+reaches a first result.
+**Prerequisites**: Phase 5e, merged.
+**Position**: built 2026-12-17 on `t3/multi-page-documentation`, local until Yehui has read the topics and opened the official
+links (the position note of 2026-12-17 at the top).
+
+1. The sidebar's frame is shared by the Pages and Documentation.
+2. A topic per feature of the tool, per standard and for the other models, each with its address, in a sidebar.
+3. A table of contents per topic, and one search over all of them.
+4. A model's block links to the Pages it is on, and asks before it changes a value.
+5. A standard is introduced and linked to its publisher's page.
+6. The text is rewritten for a high school student; a test holds its interface names to the code, and an Image's printed facts
+   are read from it.
+
+**Left**: the review prompt's sentence on topics, on `main` and `dev` together after the merge, on Yehui's word.
+
+**Done criteria**
+- A new model, under a standard of its own too, has its topic, its entry in the table of contents and its search result with
+  no file of Documentation changed.
+- A renamed control fails a test where the text has the old name.
+- Reading Documentation leaves the session as it was, and a model's link asks before it changes a value.
+- The four scripts pass, and `npm run test:browser` fails nothing it did not fail before this phase.
+
+---
+
 ## Phase 6 · UTCI acceptance + v1 wrap-up
 
 **Goal**: ADR §7 acceptance #1, then close out.
@@ -2052,8 +2143,7 @@ from Standard and Explore.
    **Order (2026-10-07)**: the fixture needs a deployed build's text and the merge is item 6, so a preview is deployed
    before the freeze; the exact order is this phase's to settle.
 6. Merge `dev` back into `main` and move the version check to `main` (Version bump and deploy,
-   "At the formal release"). Point the Documentation link back at `blob/main/docs/user-guide.md` (`text/copy.ts`;
-   added 2026-11-02, ADR-0002 decision 89 rule 1).
+   "At the formal release"). Documentation needs no step here: it is a part of the app (Phases 5e and 5f).
 7. Visual close-out (added 2026-10-07), before item 6: every page and dialog built after Phase 5c (the calculators,
    Time-series) is read against Phase 5c's Done criteria. Not a second design: the criteria are the stop.
 

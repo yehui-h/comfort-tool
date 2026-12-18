@@ -12,13 +12,15 @@ import {
   SPORTS_HEAT_STRESS_RISK_INFO,
   UTCI_INFO,
 } from "jsthermalcomfort";
-import type { ModelInfo } from "jsthermalcomfort";
+import type { ModelInfo, ModelOutputs } from "jsthermalcomfort";
 import { registeredModels } from "$lib/models";
 import type { ModelDeclaration } from "./modelDeclaration";
-import { runOn } from "./modelRun";
-import { DEFAULT_ATMOSPHERIC_PRESSURE, kindBounds, quantities, quantityFor } from "./quantities";
+import { inputsReader, optionsReader, resolveQuantities } from "./libraryInputs";
+import { outputValue, runOn } from "./modelRun";
+import { formatNumber } from "./numberFormat";
+import { DEFAULT_ATMOSPHERIC_PRESSURE, kindBounds, quantities, quantityFor, type Quantity } from "./quantities";
 import { defaultSlot } from "./slot";
-import { displayUnitFor } from "./units";
+import { displayUnitFor, resultRoundingOf } from "./units";
 import { unitSystem } from "./unitSystem";
 
 /** The arguments of the last call of each library function, by export name. */
@@ -187,6 +189,22 @@ describe("quantities table drift", () => {
     expect([quantityFor("t_sk")?.key, quantityFor("t_sk")?.kind, quantityFor("t_sk")?.label]).toEqual(["t_sk", "temperature", "Skin temperature"]);
   });
 
+  it("every output of PHS has a row, the four only Documentation lists too, in the unit PHS_INFO states", () => {
+    const rows = {
+      t_cr_eq: ["temperature", "Core temperature as a function of the metabolic rate"],
+      t_sk_t_cr_wg: ["fraction", "Fraction of the body mass at the skin temperature"],
+      sweat_rate_watt: ["irradiance", "Evaporative heat flux due to sweating"],
+      evap_load_wm2_min: ["evaporativeLoad", "Accumulated evaporative load"],
+    };
+    for (const [key, [kind, label]] of Object.entries(rows)) {
+      expect([quantityFor(key)?.key, quantityFor(key)?.kind, quantityFor(key)?.label], key).toEqual([key, kind, label]);
+    }
+    for (const [key, { unit }] of Object.entries(PHS_INFO.outputs)) {
+      const quantity = quantityFor(key);
+      expect(quantity && displayUnitFor(quantity, unitSystem.si).symbol, key).toBe(unit ?? "");
+    }
+  });
+
   it("Sports heat stress risk's outputs are named by SPORTS_HEAT_STRESS_RISK_INFO, each of its kind and label", () => {
     const rows = {
       risk_level_interpolated: ["riskLevel", "Risk level"],
@@ -253,6 +271,19 @@ describe("quantity labels", () => {
   it("labels PMV and PPD by the standards' abbreviation, and compliance and category with no standard, which the page names through its model", () => {
     expect([quantities.pmv, quantities.ppd, quantities.compliance, quantities.category].map((quantity) => quantity.label))
       .toEqual(["PMV", "PPD", "Compliance", "Category"]);
+  });
+});
+
+describe("a quantity's Wikipedia address", () => {
+  it("is an https address on en.wikipedia.org, where a quantity has one", () => {
+    const rows: readonly Quantity[] = Object.values(quantities);
+    const addresses = rows.flatMap((quantity) => quantity.wikipediaAddress ?? []);
+    // The loop below cannot pass on a table that holds no address.
+    expect(addresses.length).toBeGreaterThan(0);
+    for (const address of addresses) {
+      const { protocol, hostname } = new URL(address);
+      expect([protocol, hostname], address).toEqual(["https:", "en.wikipedia.org"]);
+    }
   });
 });
 
@@ -359,5 +390,44 @@ describe("kind bounds", () => {
   it("bound a percentage 0 to 100 and a fraction 0 to 1, by definition", () => {
     expect(kindBounds.percentage).toEqual({ min: 0, max: 100 });
     expect(kindBounds.fraction).toEqual({ min: 0, max: 1 });
+  });
+});
+
+describe("the decimals a result shows", () => {
+  // ADR-0002 decision 100: a result shows the decimals the library's own
+  // `round_output` rounds it to. A model calls its function with the switch off
+  // and the display rounds, so the two lists of decimals are written apart;
+  // this test keeps them in step. It fails when the library changes a
+  // precision, or when a new model rounds an output apart from its kind. Each
+  // input is moved off its default by a different fraction of a thousandth: the
+  // defaults give exact ties (an adaptive limit of 22.05 °C), which the library
+  // rounds to the even neighbour and the formatter up, and the test is of the
+  // decimals, not of ties.
+  it("are the library's own `round_output` decimals, for every number a registered model's table or scan shows", () => {
+    const library = jsthermalcomfort as unknown as Record<string, (inputs: object) => ModelOutputs>;
+    let compared = 0;
+    for (const model of registeredModels) {
+      const slot = defaultSlot(model);
+      const offTies = new Map(
+        [...resolveQuantities(slot, model, DEFAULT_ATMOSPHERIC_PRESSURE)].map(([quantity, value], index) => [quantity, value + (index + 1) * 0.00037]),
+      );
+      lastCalls.delete(model.info.name);
+      const unrounded = model.run(inputsReader(offTies), optionsReader(slot.options));
+      const passed = lastCalls.get(model.info.name)?.[0] as Readonly<Record<string, unknown>> | undefined;
+      // A function with no switch rounds as it always does, and the app shows what it returns.
+      if (passed?.round_output !== false) continue;
+      const rounded = library[model.info.name]({ ...passed, round_output: true });
+      const shown = [...model.table, ...(model.scan?.outputs ?? []).map(({ output }) => output)];
+      for (const quantity of shown) {
+        const value = outputValue(unrounded, quantity);
+        if (typeof value !== "number") continue;
+        // The rounding counts in the SI display unit and the library rounds in the unit the app holds: one count only where the two units are one.
+        expect(displayUnitFor(quantity, unitSystem.si).fromSi(1), `${model.info.name}: ${quantity.key} is shown in another unit than it is held in`).toBe(1);
+        expect(Number(formatNumber(value, resultRoundingOf(quantity))), `${model.info.name}: ${quantity.key}`).toBe(outputValue(rounded, quantity));
+        compared += 1;
+      }
+    }
+    // A registry whose models all lost the switch would pass vacuously.
+    expect(compared).toBeGreaterThan(10);
   });
 });

@@ -1,5 +1,5 @@
 import { copy } from "$lib/text/copy";
-import { formatNumber } from "./numberFormat";
+import { defaultRounding, formatNumber, type Rounding } from "./numberFormat";
 import type { Quantity, QuantityKind } from "./quantities";
 import { unitSystem, type UnitSystem } from "./unitSystem";
 
@@ -119,6 +119,8 @@ const displayUnits = {
   // systems: minutes, and the grams of sweat of the whole person.
   duration: sameInBothSystems({ symbol: "min", step: 1 }),
   mass: sameInBothSystems({ symbol: "g", step: 1 }),
+  // PHS's accumulated evaporative load, as the library gives it in both systems.
+  evaporativeLoad: sameInBothSystems({ symbol: "W·min/m²", step: 1 }),
   // The sports heat stress risk's level, a number with no unit
   // (`risk_level_interpolated`, 1.0 to 4.9), its Edges typed to 0.1.
   riskLevel: sameInBothSystems({ symbol: "", step: 0.1 }),
@@ -135,6 +137,30 @@ const displayUnits = {
 export function displayUnitFor(quantity: Quantity, system: UnitSystem): DisplayUnit {
   const pair: UnitPair = displayUnits[quantity.kind];
   return system === unitSystem.si ? pair.si : pair.ip;
+}
+
+/**
+ * How a result of a kind is rounded where it is not to the formatter's two
+ * decimals (ADR-0002 decision 100): as the library's `round_output` rounds the
+ * registered models' outputs of that kind, so PPD reads 5.1 % and a comfort
+ * temperature 24.6 °C, and PMV keeps two. A registry test in
+ * `quantities.test.ts` fails when the decimals disagree. Only a result reads
+ * this, a cell of the results table or a line of a chart's hover readout, the
+ * axis values among them; an entered value, its bound and the gate keep two
+ * decimals.
+ */
+const resultRoundingByKind: Readonly<Partial<Record<QuantityKind, Rounding>>> = {
+  temperature: { decimals: 1 },
+  percentage: { decimals: 1 },
+  duration: { decimals: 1 },
+  mass: { decimals: 1 },
+  // Down, so a level of 1.957 does not read 2 beside the advice for the level below.
+  riskLevel: { decimals: 1, down: true },
+};
+
+/** How a result of `quantity` is rounded: as its kind is, else to the formatter's two decimals. */
+export function resultRoundingOf(quantity: Quantity): Rounding {
+  return resultRoundingByKind[quantity.kind] ?? defaultRounding;
 }
 
 // The unit the app holds a kind's values in, the library's SI unit, where
@@ -184,11 +210,12 @@ export function valueWithUnit(text: string, unit: DisplayUnit): string {
 
 /**
  * The SI `value` as a row shows it in `unit`, where the label carries the
- * symbol: converted and formatted; the dash for anything that is not a finite
- * number.
+ * symbol: converted and formatted, to two decimals unless a result gives its
+ * own rounding ({@link resultRoundingOf}); the dash for anything that is not a
+ * finite number.
  */
-export function numberInUnit(value: number, unit: DisplayUnit): string {
-  return Number.isFinite(value) ? formatNumber(unit.fromSi(value)) : copy.notAvailable;
+export function numberInUnit(value: number, unit: DisplayUnit, rounding = defaultRounding): string {
+  return Number.isFinite(value) ? formatNumber(unit.fromSi(value), rounding) : copy.notAvailable;
 }
 
 /**
@@ -196,6 +223,6 @@ export function numberInUnit(value: number, unit: DisplayUnit): string {
  * unit's symbol as {@link valueWithUnit} writes it; the dash alone for
  * anything that is not a finite number.
  */
-export function numberWithUnit(value: number, unit: DisplayUnit): string {
-  return Number.isFinite(value) ? valueWithUnit(numberInUnit(value, unit), unit) : copy.notAvailable;
+export function numberWithUnit(value: number, unit: DisplayUnit, rounding = defaultRounding): string {
+  return Number.isFinite(value) ? valueWithUnit(numberInUnit(value, unit, rounding), unit) : copy.notAvailable;
 }
